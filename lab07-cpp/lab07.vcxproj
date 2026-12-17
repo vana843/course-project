@@ -22,7 +22,7 @@
     <VCProjectVersion>18.0</VCProjectVersion>
     <ProjectGuid>{F18AF4F8-31ED-42D2-B345-153487BC71F7}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
-    <RootNamespace>lab06</RootNamespace>
+    <RootNamespace>lab07</RootNamespace>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -136,6 +136,7 @@
     <ClCompile Include="zone.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="automation.hpp" />
     <ClInclude Include="base_device.hpp" />
     <ClInclude Include="brightness_policy.hpp" />
     <ClInclude Include="catalog.hpp" />

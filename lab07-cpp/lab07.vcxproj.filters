@@ -37,6 +37,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="automation.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="base_device.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>

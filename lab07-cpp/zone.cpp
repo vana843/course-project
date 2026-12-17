@@ -2,7 +2,9 @@
 #include "exceptions.hpp"
 #include "iswitchable.hpp"
 
+#include <algorithm>
 #include <iostream>
+#include <ranges>
 #include <utility>
 
 namespace smarthome
@@ -35,12 +37,13 @@ void Zone::AddDevice(std::shared_ptr<BaseDevice> device)
         throw ZoneCapacityError{ m_name, device->GetName() };
     }
 
-    for (const auto& existing : m_devices)
+    // ЛР 7: any_of вместо ручного цикла — есть ли уже такое устройство
+    const auto isDuplicate = [&device](const auto& existing) {
+        return existing->GetId() == device->GetId();
+    };
+    if (std::ranges::any_of(m_devices, isDuplicate)) // дубликат -> исключение
     {
-        if (existing->GetId() == device->GetId()) // дубликат -> исключение
-        {
-            throw DuplicateDeviceError{ m_name, device->GetName() };
-        }
+        throw DuplicateDeviceError{ m_name, device->GetName() };
     }
 
     m_devices.push_back(std::move(device));
@@ -50,39 +53,44 @@ void Zone::AddDevice(std::shared_ptr<BaseDevice> device)
 
 bool Zone::RemoveDevice(std::uint64_t id)
 {
-    for (auto it = m_devices.begin(); it != m_devices.end(); ++it)
+    // ЛР 7: find_if вместо ручного цикла; итератор используется
+    // только ДО erase — после изменения вектора он был бы недействителен
+    const auto position = std::ranges::find_if(m_devices, [id](const auto& device) {
+        return device->GetId() == id;
+    });
+    if (position != m_devices.end())
     {
-        if ((*it)->GetId() == id)
-        {
-            std::cout << "[Зона] Удалена \"" << (*it)->GetName() << "\" из \"" << m_name << "\".\n";
-            m_devices.erase(it);
-            return true;
-        }
+        std::cout << "[Зона] Удалена \"" << (*position)->GetName() << "\" из \"" << m_name
+                  << "\".\n";
+        m_devices.erase(position);
+        return true;
     }
     return false;
 }
 
 std::weak_ptr<BaseDevice> Zone::FindDevice(std::uint64_t id) const
 {
-    for (const auto& device : m_devices)
+    // ЛР 7: find_if с лямбдой вместо ручного цикла
+    const auto position = std::ranges::find_if(m_devices, [id](const auto& device) {
+        return device->GetId() == id;
+    });
+    if (position != m_devices.end())
     {
-        if (device->GetId() == id)
-        {
-            return device;
-        }
+        return *position;
     }
     return {};
 }
 
-// ЛР 6: перегрузка по названию — то же имя FindDevice, другая версия
+// ЛР 6: перегрузка по названию — то же имя FindDevice, другая версия;
+// ЛР 7: тоже find_if — условие передаётся лямбдой
 std::weak_ptr<BaseDevice> Zone::FindDevice(std::string_view name) const
 {
-    for (const auto& device : m_devices)
+    const auto position = std::ranges::find_if(m_devices, [name](const auto& device) {
+        return device->GetName() == name;
+    });
+    if (position != m_devices.end())
     {
-        if (device->GetName() == name)
-        {
-            return device;
-        }
+        return *position;
     }
     return {};
 }
@@ -95,10 +103,9 @@ void Zone::ExecuteTurnOnAll()
     }
 
     std::cout << "[Зона] Выполняется команда «включить всё» в \"" << m_name << "\"...\n";
-    for (const auto& device : m_devices)
-    {
-        // п. 5: включить можно только то, что реализует ISwitchable.
-        // dynamic_cast к указателю вернёт nullptr для датчика.
+    // ЛР 7: for_each с лямбдой вместо ручного цикла; включить можно только
+    // то, что реализует ISwitchable (dynamic_cast: датчик -> nullptr)
+    std::ranges::for_each(m_devices, [](const auto& device) {
         if (auto* switchable = dynamic_cast<ISwitchable*>(device.get()))
         {
             switchable->TurnOn();
@@ -108,7 +115,7 @@ void Zone::ExecuteTurnOnAll()
             std::cout << "[Зона] \"" << device->GetName()
                       << "\" — датчик, команды управления не принимает\n";
         }
-    }
+    });
 }
 
 void Zone::PrintContents() const
@@ -120,10 +127,10 @@ void Zone::PrintContents() const
         std::cout << "  (устройств нет)\n";
         return;
     }
-    for (const auto& device : m_devices)
-    {
+    // ЛР 7: for_each с лямбдой вместо ручного цикла
+    std::ranges::for_each(m_devices, [](const auto& device) {
         std::cout << "    " << device->GetStateLine() << "\n";
-    }
+    });
 }
 
 } // namespace smarthome
