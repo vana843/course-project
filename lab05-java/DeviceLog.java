@@ -1,11 +1,18 @@
 import java.util.ArrayList;
 import java.util.List;
 
-// Журнал устройства — вложенный объект для демонстрации
-// поверхностной (общий журнал) и глубокой (свой экземпляр) копии
+// Журнал устройства — вложенный объект (из ЛР 4)
 public class DeviceLog {
 
     private final List<String> entries = new ArrayList<>();
+
+    public DeviceLog() {
+    }
+
+    // Конструктор копирования: копирует содержимое (для глубокой копии)
+    public DeviceLog(DeviceLog other) {
+        this.entries.addAll(other.entries);
+    }
 
     public void add(String entry) {
         entries.add(entry);
@@ -23,13 +30,5 @@ public class DeviceLog {
 
     public int size() {
         return entries.size();
-    }
-
-    // Конструктор копирования: копирует содержимое (для глубокой копии)
-    public DeviceLog(DeviceLog other) {
-        this.entries.addAll(other.entries);
-    }
-
-    public DeviceLog() {
     }
 }
