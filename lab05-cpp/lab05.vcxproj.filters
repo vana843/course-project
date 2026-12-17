@@ -17,6 +17,9 @@
     <ClCompile Include="device_log.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="house.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="lamp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -24,6 +27,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="motion_sensor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="zone.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -34,10 +40,16 @@
     <ClInclude Include="device_log.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="house.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="lamp.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="motion_sensor.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="zone.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

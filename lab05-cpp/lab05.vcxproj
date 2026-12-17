@@ -20,9 +20,9 @@
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
-    <ProjectGuid>{C82A9C97-CDC8-429D-BBEA-648E0D29026E}</ProjectGuid>
+    <ProjectGuid>{F18AF4F8-31ED-42D2-B345-153487BC71F7}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
-    <RootNamespace>lab04</RootNamespace>
+    <RootNamespace>lab05</RootNamespace>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -128,15 +128,20 @@
   <ItemGroup>
     <ClCompile Include="base_device.cpp" />
     <ClCompile Include="device_log.cpp" />
+    <ClCompile Include="house.cpp" />
     <ClCompile Include="lamp.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="motion_sensor.cpp" />
+    <ClCompile Include="thermostat.cpp" />
+    <ClCompile Include="zone.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="base_device.hpp" />
     <ClInclude Include="device_log.hpp" />
+    <ClInclude Include="house.hpp" />
     <ClInclude Include="lamp.hpp" />
     <ClInclude Include="motion_sensor.hpp" />
+    <ClInclude Include="zone.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
