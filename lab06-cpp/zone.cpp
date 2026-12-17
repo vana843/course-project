@@ -74,6 +74,19 @@ std::weak_ptr<BaseDevice> Zone::FindDevice(std::uint64_t id) const
     return {};
 }
 
+// ЛР 6: перегрузка по названию — то же имя FindDevice, другая версия
+std::weak_ptr<BaseDevice> Zone::FindDevice(std::string_view name) const
+{
+    for (const auto& device : m_devices)
+    {
+        if (device->GetName() == name)
+        {
+            return device;
+        }
+    }
+    return {};
+}
+
 void Zone::ExecuteTurnOnAll()
 {
     if (!m_isActive) // неактивная зона -> исключение вместо сообщения

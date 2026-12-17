@@ -2,6 +2,7 @@
 
 #include "device_log.hpp"
 
+#include <compare>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -10,8 +11,10 @@
 namespace smarthome
 {
 
+class Lamp;
+class MotionSensor;
+
 // Абстрактный базовый класс иерархии (маска Base*, из ЛР 4).
-// Наследники: Lamp (реализует ещё и интерфейс ISwitchable), MotionSensor final.
 class BaseDevice
 {
 private:
@@ -31,7 +34,7 @@ protected:
     void MakeLogOwn();
 
 public:
-    virtual ~BaseDevice() noexcept; // виртуальный: удаление наследника через BaseDevice*
+    virtual ~BaseDevice() noexcept;
 
     static std::uint64_t NextId();
     static std::uint64_t TotalCreated();
@@ -39,19 +42,22 @@ public:
     [[nodiscard]] std::string_view GetName() const noexcept { return m_name; }
     [[nodiscard]] std::uint64_t GetId() const noexcept { return m_id; }
 
-    // НЕвиртуальный метод — для демонстрации РАННЕГО связывания (п. 4 задания):
-    // вызов через BaseDevice* всегда даст версию базы, даже если объект — Lamp.
+    // НЕвиртуальный метод — РАННЕЕ связывание (демо из ЛР 5, сохранено)
     [[nodiscard]] std::string Kind() const { return "устройство"; }
 
     void AddLogLine(std::string_view entry);
     void PrintLog() const;
 
-    // Виртуальный метод — ПОЗДНЕЕ связывание: версия выбирается по типу объекта.
-    // Lamp::Describe() дополняет её, MotionSensor::Describe() заменяет.
+    // Виртуальный метод — ПОЗДНЕЕ связывание; внутри operator<< печатает
+    // описание настоящего типа объекта
     [[nodiscard]] virtual std::string Describe() const;
     [[nodiscard]] virtual std::string GetStateLine() const = 0;
 
     void PrintReport() const;
 };
+
+// Оператор вывода для всей иерархии: дружественность НЕ нужна —
+// Describe() открытый, а внутри работает позднее связывание
+[[nodiscard]] std::ostream& operator<<(std::ostream& out, const BaseDevice& device);
 
 } // namespace smarthome

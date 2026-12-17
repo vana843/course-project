@@ -39,7 +39,10 @@ public:
     // ЛР 5: нарушения правил -> ИСКЛЮЧЕНИЯ (ZoneCapacityError, DuplicateDeviceError)
     void AddDevice(std::shared_ptr<BaseDevice> device);
     bool RemoveDevice(std::uint64_t id);
+    // ЛР 6: ПЕРЕГРУЗКА — одно имя FindDevice, две версии:
+    // поиск по инвентарному номеру и поиск по названию
     [[nodiscard]] std::weak_ptr<BaseDevice> FindDevice(std::uint64_t id) const;
+    [[nodiscard]] std::weak_ptr<BaseDevice> FindDevice(std::string_view name) const;
 
     // ЛР 5: неактивная зона -> ZoneInactiveError; датчик команду не принимает
     // (dynamic_cast<ISwitchable*> — п. 5 задания)

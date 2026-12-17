@@ -97,3 +97,11 @@ void BaseDevice::PrintReport() const
 }
 
 } // namespace smarthome
+
+// Оператор вывода для всей иерархии (ЛР 6): друг не нужен — Describe()
+// открытый; внутри оператора работает ПОЗДНЕЕ связывание, поэтому
+// std::cout << device печатает описание настоящего типа объекта
+std::ostream& smarthome::operator<<(std::ostream& out, const BaseDevice& device)
+{
+    return out << device.Describe();
+}
