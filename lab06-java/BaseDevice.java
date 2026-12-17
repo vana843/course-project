@@ -57,6 +57,15 @@ public abstract class BaseDevice {
         return "Устройство #" + id + " \"" + name + "\"";
     }
 
+    // ЛР 6, аналог оператора вывода для всей иерархии: toString вызывается
+    // стандартным println(device) и внутри делегирует ВИРТУАЛЬНОМУ describe(),
+    // поэтому печатается описание НАСТОЯЩЕГО типа объекта.
+    // Дружественность не нужна: describe() открытый.
+    @Override
+    public String toString() {
+        return describe();
+    }
+
     public abstract String stateLine();
 
     public void printReport() {

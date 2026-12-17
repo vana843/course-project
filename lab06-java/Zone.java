@@ -67,9 +67,22 @@ public class Zone {
         return false;
     }
 
-    public Optional<BaseDevice> findDeviceById(long id) {
+    // ЛР 6: ПЕРЕГРУЗКА — одно имя findDevice, две версии:
+    // поиск по инвентарному номеру и поиск по названию.
+    // Разрешение происходит ПРИ КОМПИЛЯЦИИ, по типу аргумента.
+    public Optional<BaseDevice> findDevice(long id) {
         for (BaseDevice device : devices) {
             if (device.getId() == id) {
+                return Optional.of(device);
+            }
+        }
+        return Optional.empty();
+    }
+
+    // ЛР 6: перегрузка по названию — то же имя findDevice, другая версия
+    public Optional<BaseDevice> findDevice(String name) {
+        for (BaseDevice device : devices) {
+            if (device.getName().equals(name)) {
                 return Optional.of(device);
             }
         }
