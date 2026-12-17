@@ -3,7 +3,8 @@ import java.util.List;
 import java.util.Optional;
 
 // Зона: агрегация (ЛР 3), устройства — наследники BaseDevice (ЛР 4).
-// ЛР 5: правила (ёмкость, дубликаты, активность) теперь БРОСАЮТ исключения.
+// ЛР 5: правила (ёмкость, дубликаты, активность) БРОСАЮТ исключения.
+// ЛР 7: ручные циклы заменены потоками (Stream API).
 public class Zone {
 
     public static final int MAX_DEVICES = 4;
@@ -31,12 +32,16 @@ public class Zone {
         return devices.size();
     }
 
+    public List<BaseDevice> getDevices() {
+        return List.copyOf(devices); // копия: наружу состояние не отдаём
+    }
+
     public void setActive(boolean active) {
         this.active = active;
         System.out.println("[Зона] \"" + name + "\" теперь " + (active ? "АКТИВНА" : "ОТКЛЮЧЕНА"));
     }
 
-    // ЛР 5: нарушения правил -> исключения вместо сообщений
+    // ЛР 5: нарушения правил -> исключения
     public void addDevice(BaseDevice device) {
         if (device == null) {
             return;
@@ -45,11 +50,10 @@ public class Zone {
             throw new ZoneCapacityException("зона \"" + name + "\" заполнена (максимум "
                     + MAX_DEVICES + " устройств): \"" + device.getName() + "\" не помещается");
         }
-        for (BaseDevice existing : devices) {
-            if (existing.getId() == device.getId()) {
-                throw new DuplicateDeviceException("устройство \"" + device.getName()
-                        + "\" уже в зоне \"" + name + "\"");
-            }
+        // ЛР 7: anyMatch вместо ручного цикла — есть ли уже такое устройство
+        if (devices.stream().anyMatch(existing -> existing.getId() == device.getId())) {
+            throw new DuplicateDeviceException("устройство \"" + device.getName()
+                    + "\" уже в зоне \"" + name + "\"");
         }
         devices.add(device);
         System.out.println("[Зона] Добавлена \"" + device.getName() + "\" в \"" + name
@@ -57,54 +61,45 @@ public class Zone {
     }
 
     public boolean removeDeviceById(long id) {
-        for (int i = 0; i < devices.size(); i++) {
-            if (devices.get(i).getId() == id) {
-                System.out.println("[Зона] Удалена \"" + devices.get(i).getName() + "\" из \"" + name + "\".");
-                devices.remove(i);
-                return true;
-            }
+        // ЛР 7: removeIf вместо ручного цикла
+        boolean removed = devices.removeIf(device -> device.getId() == id);
+        if (removed) {
+            System.out.println("[Зона] Удалено устройство #" + id + " из \"" + name + "\".");
         }
-        return false;
+        return removed;
     }
 
-    // ЛР 6: ПЕРЕГРУЗКА — одно имя findDevice, две версии:
-    // поиск по инвентарному номеру и поиск по названию.
-    // Разрешение происходит ПРИ КОМПИЛЯЦИИ, по типу аргумента.
+    // ЛР 6: ПЕРЕГРУЗКА — одно имя findDevice, две версии.
+    // ЛР 7: ручной цикл стал потоком: filter(...).findFirst() (аналог find_if)
     public Optional<BaseDevice> findDevice(long id) {
-        for (BaseDevice device : devices) {
-            if (device.getId() == id) {
-                return Optional.of(device);
-            }
-        }
-        return Optional.empty();
+        return devices.stream()
+                .filter(device -> device.getId() == id)
+                .findFirst();
     }
 
-    // ЛР 6: перегрузка по названию — то же имя findDevice, другая версия
+    // ЛР 6: перегрузка по названию — то же имя, другая версия; тоже поток
     public Optional<BaseDevice> findDevice(String name) {
-        for (BaseDevice device : devices) {
-            if (device.getName().equals(name)) {
-                return Optional.of(device);
-            }
-        }
-        return Optional.empty();
+        return devices.stream()
+                .filter(device -> device.getName().equals(name))
+                .findFirst();
     }
 
-    // ЛР 5: неактивная зона -> исключение; команды — только Switchable
-    // (датчики не переключаются: instanceof = проверка типа во время выполнения)
+    // ЛР 5: неактивная зона -> исключение; команды — только Switchable.
+    // ЛР 7: ручной цикл заменён forEach
     public void executeTurnOnAll() {
         if (!active) {
             throw new ZoneInactiveException("зона \"" + name
                     + "\" отключена — команды автоматики игнорируются");
         }
         System.out.println("[Зона] Выполняется команда «включить всё» в \"" + name + "\"...");
-        for (BaseDevice device : devices) {
+        devices.forEach(device -> {
             if (device instanceof Switchable switchable) {
                 switchable.turnOn();
             } else {
                 System.out.println("[Зона] \"" + device.getName()
-                        + "\" — не переключаемое устройство, команда отклонена");
+                        + "\" — датчик, команды управления не принимает");
             }
-        }
+        });
     }
 
     public void printContents() {
@@ -114,8 +109,6 @@ public class Zone {
             System.out.println("  (устройств нет)");
             return;
         }
-        for (BaseDevice device : devices) {
-            System.out.println("    " + device.stateLine());
-        }
+        devices.forEach(device -> System.out.println("    " + device.stateLine()));
     }
 }
