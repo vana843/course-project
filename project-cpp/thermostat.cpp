@@ -20,6 +20,7 @@ Thermostat::~Thermostat() noexcept
 
 bool Thermostat::TurnOn()
 {
+    EnsureOperable(); // команда только активному устройству
     if (m_isOn)
     {
         std::cout << "[Thermostat] \"" << GetName() << "\" уже работает.\n";
@@ -49,6 +50,7 @@ bool Thermostat::IsOn() const
 
 void Thermostat::SetTarget(int value)
 {
+    EnsureOperable(); // команда только активному устройству
     if (!m_isOn)
     {
         throw DeviceOffError{ GetName() }; // исключение вместо сообщения

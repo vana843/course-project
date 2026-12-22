@@ -22,7 +22,7 @@
     <VCProjectVersion>18.0</VCProjectVersion>
     <ProjectGuid>{F18AF4F8-31ED-42D2-B345-153487BC71F7}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
-    <RootNamespace>lab07</RootNamespace>
+    <RootNamespace>project</RootNamespace>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -127,17 +127,29 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="base_device.cpp" />
+    <ClCompile Include="controller.cpp" />
     <ClCompile Include="device_log.cpp" />
+    <ClCompile Include="door_lock.cpp" />
     <ClCompile Include="house.cpp" />
+    <ClCompile Include="journal.cpp" />
     <ClCompile Include="lamp.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="motion_sensor.cpp" />
+    <ClCompile Include="scenario.cpp" />
+    <ClCompile Include="sensor.cpp" />
     <ClCompile Include="thermostat.cpp" />
     <ClCompile Include="zone.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="automation.hpp" />
+    <ClInclude Include="automation.hpp" />
     <ClInclude Include="base_device.hpp" />
+    <ClInclude Include="controller.hpp" />
+    <ClInclude Include="door_lock.hpp" />
+    <ClInclude Include="journal.hpp" />
+    <ClInclude Include="reading.hpp" />
+    <ClInclude Include="scenario.hpp" />
+    <ClInclude Include="sensor.hpp" />
     <ClInclude Include="brightness_policy.hpp" />
     <ClInclude Include="catalog.hpp" />
     <ClInclude Include="device_log.hpp" />

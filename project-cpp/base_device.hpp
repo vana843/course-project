@@ -14,6 +14,17 @@ namespace smarthome
 class Lamp;
 class MotionSensor;
 
+// Жизненный цикл устройства: создано -> активировано -> используется ->
+// отключено / списано. Списание необратимо.
+enum class DeviceStatus
+{
+    Active,         // активно: принимает команды и участвует в автоматике
+    Disabled,       // отключено: в автоматике не участвует, можно вернуть
+    Decommissioned, // списано: необратимо, остаётся только в истории
+};
+
+[[nodiscard]] std::string ToString(DeviceStatus status);
+
 // Абстрактный базовый класс иерархии (маска Base*, из ЛР 4).
 class BaseDevice
 {
@@ -41,6 +52,17 @@ public:
 
     [[nodiscard]] std::string_view GetName() const noexcept { return m_name; }
     [[nodiscard]] std::uint64_t GetId() const noexcept { return m_id; }
+    [[nodiscard]] DeviceStatus GetStatus() const noexcept { return m_status; }
+    [[nodiscard]] bool IsOperable() const noexcept { return m_status == DeviceStatus::Active; }
+
+    // Жизненный цикл: активировать / отключить / списать (необратимо)
+    void Activate();
+    void Deactivate();
+    void Decommission();
+
+    // Команду можно отдать только активному устройству;
+    // иначе — CommandDeniedError (отказ логируется контроллером).
+    void EnsureOperable() const;
 
     // НЕвиртуальный метод — РАННЕЕ связывание (демо из ЛР 5, сохранено)
     [[nodiscard]] std::string Kind() const { return "устройство"; }
@@ -54,6 +76,12 @@ public:
     [[nodiscard]] virtual std::string GetStateLine() const = 0;
 
     void PrintReport() const;
+
+protected:
+    void SetStatus(DeviceStatus status) noexcept { m_status = status; }
+
+private:
+    DeviceStatus m_status{ DeviceStatus::Active };
 };
 
 // Оператор вывода для всей иерархии: дружественность НЕ нужна —

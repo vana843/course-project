@@ -1,4 +1,5 @@
 #include "house.hpp"
+#include "base_device.hpp"
 
 #include <iostream>
 
@@ -40,6 +41,18 @@ std::optional<std::size_t> House::FindZone(std::string_view name) const
 Zone& House::GetZone(std::size_t index)
 {
     return m_zones.at(index); // бросит исключение при неверном индексе
+}
+
+Zone* House::FindDeviceZone(std::uint64_t deviceId)
+{
+    for (auto& zone : m_zones)
+    {
+        if (!zone.FindDevice(deviceId).expired())
+        {
+            return &zone; // устройство стоит в этой зоне
+        }
+    }
+    return nullptr;
 }
 
 std::size_t House::CountAllDevices() const

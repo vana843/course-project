@@ -1,296 +1,286 @@
 #include "base_device.hpp"
-#include "automation.hpp"
 #include "brightness_policy.hpp"
+#include "controller.hpp"
+#include "door_lock.hpp"
 #include "exceptions.hpp"
 #include "house.hpp"
-#include "iswitchable.hpp"
+#include "journal.hpp"
 #include "lamp.hpp"
-#include "money.hpp"
 #include "motion_sensor.hpp"
+#include "scenario.hpp"
 #include "thermostat.hpp"
-#include "zone.hpp"
 
-#include <algorithm>
 #include <iostream>
-#include <iterator>
-#include <list>
-#include <map>
+#include <limits>
 #include <memory>
-#include <ranges>
+#include <sstream>
 #include <string>
-#include <vector>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+namespace
+{
+
+// Ввод из консоли: строка целиком (в именах устройств есть пробелы)
+std::string AskLine(const std::string& prompt)
+{
+    std::cout << prompt;
+    std::string line;
+    if (!std::getline(std::cin, line))   // конец ввода — корректный выход
+    {
+        return "0";
+    }
+    if (!line.empty() && line.back() == '\r')
+    {
+        line.pop_back();                 // срезаем '\r' из CRLF-ввода
+    }
+    return line;
+}
+
+int AskInt(const std::string& prompt)
+{
+    while (true)
+    {
+        const std::string line = AskLine(prompt);
+        std::istringstream stream{ line };
+        int value = 0;
+        if (stream >> value)
+        {
+            return value;
+        }
+        if (!std::cin)                   // ввод закончился — не зацикливаемся
+        {
+            return 0;
+        }
+        std::cout << "  введите число\n";
+    }
+}
+
+} // namespace
 
 int main()
 {
     using namespace smarthome;
 
-    system("chcp 65001 > nul");
+#ifdef _WIN32
+    // UTF-8 консоль без дочернего процесса: system("chcp") порождал бы cmd,
+    // который при перенаправленном вводе съедал бы stdin
+    SetConsoleOutputCP(65001);
+    SetConsoleCP(65001);
+#endif
 
-    std::cout << "========== ЛР 7, ЧАСТЬ 1: КОНТЕЙНЕРЫ, АЛГОРИТМЫ И ЛЯМБДЫ (C++20) ==========\n";
+    std::cout << "========== КУРСОВОЙ ПРОЕКТ: СИСТЕМА «УМНЫЙ ДОМ» ==========\n\n";
 
-    // ============================================================
-    // 1. КОНТЕЙНЕРЫ
-    // ============================================================
-    std::cout << "\n--- std::vector: склад устройств (базовый + производные классы) ---\n";
-    // хранятся умные указатели на БАЗОВЫЙ класс: и лампа, и датчик,
-    // и термостат — в одном контейнере; new/delete не нужны,
-    // вектор владеет объектами и уничтожит их сам
-    std::vector<std::unique_ptr<BaseDevice>> storage;
-    storage.push_back(std::make_unique<Lamp>("Свет в гостиной",
-                                             std::make_unique<StandardBrightnessPolicy>()));
-    storage.push_back(std::make_unique<MotionSensor>("Датчик движения в прихожей"));
-    storage.push_back(std::make_unique<Thermostat>("Термостат в спальне"));
-    storage.push_back(
-        std::make_unique<Lamp>("Ночник на кухне", std::make_unique<EcoBrightnessPolicy>()));
+    // Основной сценарий, шаг 1: регистрация дома и разбиение на зоны
+    House house("Коттедж на холме");
+    house.AddZone("Гостиная");
+    house.AddZone("Прихожая");
+    Journal journal;
+    Controller controller(house, journal);
 
-    // operator<< знает только BaseDevice, но печатает настоящий тип:
-    // внутри — виртуальный Describe() (позднее связывание из ЛР 5)
-    for (const auto& device : storage)
+    while (true)
     {
-        std::cout << "  " << *device << "\n";
+        std::cout
+            << "\n========== МЕНЮ ==========\n"
+            << " 1 — статус зон\n"
+            << " 2 — добавить устройство\n"
+            << " 3 — ручная команда устройству\n"
+            << " 4 — создать сценарий автоматизации\n"
+            << " 5 — жизненный цикл устройства (вкл/выкл/списать)\n"
+            << " 6 — сымитировать срабатывание датчика\n"
+            << " 7 — запустить тик автоматики (главный цикл)\n"
+            << " 8 — включить/отключить сценарий\n"
+            << " 9 — журнал событий\n"
+            << "10 — сценарии и датчики\n"
+            << " 0 — выход\n";
+
+        const int choice = AskInt("> ");
+        if (choice == 0)
+        {
+            break;
+        }
+
+        try
+        {
+            switch (choice)
+            {
+            case 1: // статус зон
+            {
+                house.PrintInfo();
+                break;
+            }
+            case 2: // добавить устройство
+            {
+                std::cout << "  тип: 1 — лампа, 2 — термостат, 3 — датчик движения, 4 — замок\n";
+                const int type = AskInt("  тип устройства: ");
+                const std::string name = AskLine("  имя устройства: ");
+                const int zoneIndex = AskInt("  номер зоны (0..): ");
+
+                switch (type)
+                {
+                case 1:
+                {
+                    std::cout << "  режим: 1 — экономичный, 2 — стандартный, 3 — максимальный\n";
+                    const int mode = AskInt("  режим: ");
+                    std::unique_ptr<IBrightnessPolicy> policy;
+                    if (mode == 1)
+                        policy = std::make_unique<EcoBrightnessPolicy>();
+                    else if (mode == 2)
+                        policy = std::make_unique<StandardBrightnessPolicy>();
+                    else
+                        policy = std::make_unique<BrightBrightnessPolicy>();
+                    controller.AddDevice(std::make_shared<Lamp>(name, std::move(policy)), zoneIndex);
+                    break;
+                }
+                case 2:
+                    controller.AddDevice(std::make_shared<Thermostat>(name), zoneIndex);
+                    break;
+                case 3:
+                {
+                    const int hold = AskInt("  время удержания, с: ");
+                    controller.AddSensor(name, MeasurementType::Movement, hold, zoneIndex);
+                    break;
+                }
+                case 4:
+                    controller.AddDevice(std::make_shared<DoorLock>(name), zoneIndex);
+                    break;
+                default:
+                    std::cout << "  неизвестный тип\n";
+                }
+                break;
+            }
+            case 3: // ручная команда
+            {
+                std::cout
+                    << "  действие: 1 — включить, 2 — выключить, "
+                    << "3 — яркость лампы, 4 — разблокировать замок\n";
+                const int action = AskInt("  действие: ");
+                const std::uint64_t id = static_cast<std::uint64_t>(AskInt("  id устройства: "));
+                switch (action)
+                {
+                case 1:
+                    controller.ExecuteManual(id, ScenarioAction::Kind::TurnOn, true, -1);
+                    break;
+                case 2:
+                    controller.ExecuteManual(id, ScenarioAction::Kind::TurnOff, true, -1);
+                    break;
+                case 3:
+                {
+                    const int value = AskInt("  яркость 0..100: ");
+                    controller.ExecuteManual(id, ScenarioAction::Kind::SetBrightness, true, value);
+                    break;
+                }
+                case 4:
+                {
+                    std::cout << "  критичное действие: введите подтверждение (1 — да): ";
+                    const int confirm = AskInt("  подтверждение: ");
+                    controller.ExecuteManual(id, ScenarioAction::Kind::Unlock, confirm == 1, -1);
+                    break;
+                }
+                default:
+                    std::cout << "  неизвестное действие\n";
+                }
+                break;
+            }
+            case 4: // создать сценарий
+            {
+                const std::string name = AskLine("  имя сценария: ");
+                const int priority = AskInt("  приоритет (число, выше = важнее): ");
+                controller.PrintSensors();
+                const int sensorIndex = AskInt("  датчик-триггер [индекс]: ");
+                const int fromHour = AskInt("  окно расписания: с часа ");
+                const int toHour = AskInt("  по час (не включительно): ");
+                auto& scenario = controller.AddScenario(name, priority, sensorIndex, fromHour, toHour);
+                (void)scenario;
+                while (AskInt("  добавить действие? (1 — да, 0 — нет): ") == 1)
+                {
+                    std::cout << "  действие: 1 — включить, 2 — выключить, 3 — разблокировать замок\n";
+                    const int kind = AskInt("  действие: ");
+                    const int deviceId = AskInt("  id исполнителя: ");
+                    const auto kindEnum = kind == 1 ? ScenarioAction::Kind::TurnOn
+                                          : kind == 2 ? ScenarioAction::Kind::TurnOff
+                                                      : ScenarioAction::Kind::Unlock;
+                    controller.AddScenarioAction(controller.GetScenarioCount() - 1, kindEnum,
+                                                 static_cast<std::uint64_t>(deviceId));
+                }
+                if (AskInt("  активировать сценарий сейчас? (1 — да): ") == 1)
+                {
+                    controller.ActivateScenario(controller.GetScenarioCount() - 1);
+                }
+                break;
+            }
+            case 5: // жизненный цикл устройства
+            {
+                const std::uint64_t id = static_cast<std::uint64_t>(AskInt("  id устройства: "));
+                std::cout << "  действие: 1 — активировать, 2 — отключить, 3 — списать (необратимо)\n";
+                const int action = AskInt("  действие: ");
+                if (auto device = controller.FindDevice(id); device != nullptr)
+                {
+                    switch (action)
+                    {
+                    case 1: device->Activate(); break;
+                    case 2: device->Deactivate(); break;
+                    case 3: device->Decommission(); break;
+                    default: std::cout << "  неизвестное действие\n";
+                    }
+                }
+                else
+                {
+                    std::cout << "  устройство #" << id << " не найдено\n";
+                }
+                break;
+            }
+            case 6: // сымитировать срабатывание датчика
+            {
+                controller.PrintSensors();
+                const int sensorIndex = AskInt("  индекс датчика: ");
+                const std::string value = AskLine("  значение показания: ");
+                controller.SimulateSensor(sensorIndex, value);
+                break;
+            }
+            case 7: // тик автоматики
+            {
+                const int hour = AskInt("  текущий час суток (0-23): ");
+                controller.RunAutomationTick(hour);
+                break;
+            }
+            case 8: // вкл/выкл сценарий
+            {
+                controller.PrintScenarios();
+                const int index = AskInt("  индекс сценария: ");
+                std::cout << "  действие: 1 — активировать, 2 — отключить\n";
+                const int action = AskInt("  действие: ");
+                controller.ChangeScenario(static_cast<std::size_t>(index),
+                                          action == 1);
+                break;
+            }
+            case 9: // журнал
+            {
+                std::cout << "=== Журнал событий (" << journal.Size() << ") ===\n";
+                journal.PrintAll();
+                break;
+            }
+            case 10: // сценарии и датчики
+            {
+                std::cout << "=== Сценарии ===\n";
+                controller.PrintScenarios();
+                std::cout << "=== Датчики ===\n";
+                controller.PrintSensors();
+                break;
+            }
+            default:
+                std::cout << "  неизвестный пункт\n";
+            }
+        }
+        catch (const std::exception& error)
+        {
+            std::cout << "  [ошибка] " << error.what() << "\n";
+            journal.Add(EventType::ActionDenied, error.what());
+        }
     }
 
-    std::cout << "\n--- std::array: тариф за час работы по режимам яркости ---\n";
-    // три режима — всегда три значения; размер известен при компиляции
-    for (std::size_t i = 0; i < HOURLY_RATE.size(); ++i)
-    {
-        std::cout << "  режим " << i << ": " << HOURLY_RATE[i] << " в час\n";
-    }
-
-    std::cout << "\n--- std::list: очередь заявок в сервис ---\n";
-    // заявки добавляются в конец, а забирают готовые из СЕРЕДИНЫ —
-    // поэтому список, а не вектор (вставка/удаление без сдвига элементов)
-    std::list<std::string> serviceQueue{"Свет в гостиной", "Термостат в спальне",
-                                        "Датчик движения в прихожей", "Ночник на кухне"};
-    printAll(serviceQueue); // обобщённая лямбда печатает и список тоже
-
-    std::cout << "\n--- std::map: счётчик часов работы по имени устройства ---\n";
-    // справочник «ключ — значение»: поиск по имени O(log n),
-    // обход идёт в порядке ключей (по алфавиту)
-    std::map<std::string, int> workHours{
-        { "Термостат в спальне", 720 },
-        { "Свет в гостиной", 180 },
-        { "Ночник на кухне", 3000 },
-    };
-    workHours["Датчик движения в прихожей"] = 24; // нового ключа не было — создан
-    for (const auto& [name, hours] : workHours)   // структурное связывание
-    {
-        std::cout << "  " << name << ": " << hours << " ч\n";
-    }
-
-    // ============================================================
-    // 2. АЛГОРИТМЫ (условия и сравнения — ЛЯМБДАМИ)
-    // ============================================================
-    std::cout << "\n--- std::ranges::sort: склад по имени (сравнение — лямбда) ---\n";
-    std::ranges::sort(storage, [](const auto& left, const auto& right) {
-        return left->GetName() < right->GetName();
-    });
-    for (const auto& device : storage)
-    {
-        std::cout << "  " << device->GetName() << "\n";
-    }
-
-    std::cout << "\n--- find_if: найти датчик ---\n";
-    auto found = std::ranges::find_if(storage, [](const auto& device) {
-        return device->GetName().starts_with("Датчик");
-    });
-    if (found != storage.end())
-    {
-        // итератор -> unique_ptr -> объект
-        std::cout << "  найдено: " << **found << "\n";
-    }
-
-    std::cout << "\n--- max_element с ПРОЕКЦИЕЙ: самый свежий инвентарный номер ---\n";
-    auto newest = std::ranges::max_element(
-        storage, {}, [](const auto& device) { return device->GetId(); });
-    std::cout << "  последним зарегистрировано: \"" << (*newest)->GetName() << "\" (#"
-              << (*newest)->GetId() << ")\n";
-
-    // ============================================================
-    // ЖУРНАЛ СОБЫТИЙ: копирование, удаление, проверка
-    // ============================================================
-    std::cout << "\n--- Журнал срабатываний датчиков ---\n";
-    std::vector<Trigger> triggers{
-        { "Датчик движения в прихожей", 5, false },
-        { "Датчик движения в прихожей", 70, true },
-        { "Датчик в кладовке", 40, false },
-        { "Датчик движения в прихожей", 120, false },
-    };
-    for (const auto& t : triggers)
-    {
-        std::cout << "  " << t.sensorName << " (" << t.minutesAgo << " мин назад, "
-                  << (t.handled ? "обработано" : "не обработано") << ")\n";
-    }
-
-    std::cout << "\n--- min_element/max_element: давнее и свежее срабатывание ---\n";
-    // вместо сравнения-лямбды — проекция: какое поле сравнивать
-    const auto oldest = std::ranges::max_element(triggers, {}, &Trigger::minutesAgo);
-    const auto freshest = std::ranges::min_element(triggers, {}, &Trigger::minutesAgo);
-    std::cout << "  давнее всего сработал: " << oldest->sensorName << " (" << oldest->minutesAgo
-              << " мин назад)\n";
-    std::cout << "  только что:            " << freshest->sensorName << " ("
-              << freshest->minutesAgo << " мин назад)\n";
-
-    std::cout << "\n--- copy_if: необработанные срабатывания — в отдельный вектор ---\n";
-    std::vector<Trigger> unhandled;
-    std::ranges::copy_if(triggers, std::back_inserter(unhandled),
-                         [](const Trigger& t) { return !t.handled; });
-    std::cout << "  необработанных: " << unhandled.size() << "\n";
-
-    std::cout << "\n--- copy: полная копия журнала (архив) ---\n";
-    std::vector<Trigger> archive;
-    std::ranges::copy(triggers, std::back_inserter(archive));
-    std::cout << "  в архиве: " << archive.size() << " записей\n";
-
-    std::cout << "\n--- std::erase_if: убрать обработанные из журнала ---\n";
-    std::erase_if(triggers, [](const Trigger& t) { return t.handled; });
-    std::cout << "  осталось: " << triggers.size() << "\n";
-
-    std::cout << "\n--- std::find + std::erase: заявка закрыта — удалить из очереди ---\n";
-    // find ищет элемент, равный заданному (у std::string есть operator==)
-    auto position = std::ranges::find(serviceQueue, std::string{ "Термостат в спальне" });
-    if (position != serviceQueue.end())
-    {
-        std::cout << "  готово: \"" << *position << "\" покидает очередь\n";
-        serviceQueue.erase(position); // итератор используется только ДО erase
-    }
-    // то же одной функцией: std::erase по значению
-    std::erase(serviceQueue, "Свет в гостиной");
-    std::cout << "  очередь теперь: ";
-    printAll(serviceQueue);
-
-    // новая заявка встаёт в КОНЕЦ очереди
-    serviceQueue.push_back("Аварийное освещение");
-    std::cout << "  новая заявка в конце: ";
-    printAll(serviceQueue);
-
-    // list сортируется собственным методом: std::sort требует доступ по номеру
-    serviceQueue.sort();
-    std::cout << "  после list.sort(): ";
-    printAll(serviceQueue);
-
-    std::cout << "\n--- any_of: есть ли срабатывание старше суток ---\n";
-    const bool callNeeded = std::ranges::any_of(
-        triggers, [](const Trigger& t) { return t.minutesAgo > 24 * 60; });
-    std::cout << "  вызывать владельца: " << (callNeeded ? "да" : "нет") << "\n";
-
-    // ============================================================
-    // ПРЕДСТАВЛЕНИЯ: filter + transform — лениво, без копий
-    // ============================================================
-    std::cout << "\n--- std::views::filter | std::views::transform ---\n";
-    // имена датчиков с непринятыми срабатываниями старше получаса
-    auto staleSensorNames =
-        triggers | std::views::filter([](const Trigger& t) { return t.minutesAgo > 30; })
-                 | std::views::transform([](const Trigger& t) { return t.sensorName; });
-    std::cout << "  тревожные датчики: ";
-    for (const auto& name : staleSensorNames) // вычисляется при обходе
-    {
-        std::cout << name << "; ";
-    }
-    std::cout << "\n";
-
-    // ============================================================
-    // transform + span: смета за электроэнергию
-    // ============================================================
-    std::cout << "\n--- std::ranges::transform и std::span: смета за свет ---\n";
-    // для каждого устройства: тариф стандартного режима * часы работы
-    std::vector<Money> bills;
-    std::ranges::transform(workHours, std::back_inserter(bills),
-                           [](const auto& entry) {
-                               return HOURLY_RATE[1] * entry.second; // Money * int
-                           });
-    std::cout << "  по устройствам: ";
-    printAll(bills);
-    // одна функция Total принимает и вектор, и массив, и часть вектора
-    std::cout << "  итого по всем: " << Total(bills) << "\n";
-    std::cout << "  первые два:    " << Total(std::span{ bills }.first(2)) << "\n";
-    std::cout << "  час в 3 режимах (std::array): " << Total(HOURLY_RATE) << "\n";
-
-    // ============================================================
-    // 3. std::variant + std::visit: команды дому приходят по-разному
-    // ============================================================
-    std::cout << "\n--- std::variant: команды умному дому ---\n";
-    std::vector<Command> commands{
-        RemoteCommand{ 3 },
-        VoiceCommand{ "включи свет" },
-        SensorCommand{ "Датчик движения в прихожей" },
-    };
-    for (const Command& command : commands)
-    {
-        // visit вызывает лямбду с тем типом, который сейчас хранится;
-        // Overloaded собирает все operator() в один объект
-        std::visit(Overloaded{
-                       [](const RemoteCommand& remote) {
-                           std::cout << "  с пульта, кнопка " << remote.buttonCode << "\n";
-                       },
-                       [](const VoiceCommand& voice) {
-                           std::cout << "  голосом: \"" << voice.phrase << "\"\n";
-                       },
-                       [](const SensorCommand& sensor) {
-                           std::cout << "  по датчику: \"" << sensor.sensorName << "\"\n";
-                       },
-                   },
-                   command);
-    }
-
-    // ============================================================
-    // 5. ЗАХВАТ ПЕРЕМЕННЫХ: по значению и по ссылке
-    // ============================================================
-    std::cout << "\n--- Захват по значению и по ссылке ---\n";
-    int alertLimit = 60; // порог «тревожного» срабатывания, минут
-
-    // копия порога на момент создания лямбды
-    auto byValue = [alertLimit](const Trigger& t) { return t.minutesAgo > alertLimit; };
-    // ссылка: лямбда видит текущее значение
-    auto byReference = [&alertLimit](const Trigger& t) { return t.minutesAgo > alertLimit; };
-
-    alertLimit = 30; // порог ужесточили ПОСЛЕ создания лямбд
-
-    // byValue сравнивает со старым порогом 60, byReference — с новым 30
-    std::cout << "  захват по значению (порог 60): " << std::ranges::count_if(triggers, byValue)
-              << " тревожных\n";
-    std::cout << "  захват по ссылке   (порог 30): " << std::ranges::count_if(triggers, byReference)
-              << " тревожных\n";
-
-    // ============================================================
-    // 6. std::function В ПОЛЕ: политика реакции
-    // ============================================================
-    std::cout << "\n--- std::function в поле: реакция автоматизации ---\n";
-    AlertCenter center;
-    center.AddTrigger({ "Датчик движения в прихожей", 5, false });
-    center.AddTrigger({ "Датчик в кладовке", 120, false });
-
-    // поведение задаётся лямбдой прямо на месте
-    center.SetReaction([](const Trigger& t) {
-        return "уведомление: " + t.sensorName;
-    });
-    for (const auto& t : center.Triggers())
-    {
-        std::cout << "  " << center.React(t) << "\n";
-    }
-
-    // поведение можно заменить другой лямбдой — класс не менялся
-    center.SetReaction([](const Trigger& t) {
-        return t.minutesAgo > 60 ? "СРОЧНО: " + t.sensorName + " — звонок владельцу"
-                                 : "в журнал: " + t.sensorName;
-    });
-    std::cout << "  после смены поведения:\n";
-    for (const auto& t : center.Triggers())
-    {
-        std::cout << "  " << center.React(t) << "\n";
-    }
-
-    // захват [this] внутри метода класса: лямбда читает поле порога
-    std::cout << "  срабатываний старше порога (" << center.CountStale() << ") — тревога: "
-              << (center.NeedsAlert() ? "да" : "нет") << "\n";
-
-    // ============================================================
-    // 7. ОБОБЩЁННАЯ ЛЯМБДА: одна printAll для разных контейнеров
-    // ============================================================
-    std::cout << "\n--- Обобщённая лямбда: печать разных контейнеров ---\n";
-    printAll(bills);         // std::vector<Money>
-    printAll(serviceQueue);  // std::list<std::string>
-
-    std::cout << "\n========== КОНЕЦ ==========\n";
+    std::cout << "\n========== ЗАВЕРШЕНИЕ РАБОТЫ ==========\n";
     return 0;
 }

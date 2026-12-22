@@ -54,6 +54,17 @@ public:
     }
 };
 
+// Отказ в команде: нет подтверждения критичного действия, устройство
+// списано/отключено, зона отключена при разблокировке замка.
+class CommandDeniedError : public std::runtime_error
+{
+public:
+    explicit CommandDeniedError(const std::string& reason)
+        : std::runtime_error{ reason }
+    {
+    }
+};
+
 // Автоматика в отключённой зоне
 class ZoneInactiveError : public std::runtime_error
 {

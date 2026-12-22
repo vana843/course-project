@@ -1,10 +1,22 @@
 #include "base_device.hpp"
+#include "exceptions.hpp"
 
 #include <iostream>
 #include <utility>
 
 namespace smarthome
 {
+
+std::string ToString(DeviceStatus status)
+{
+    switch (status)
+    {
+    case DeviceStatus::Active:         return "активно";
+    case DeviceStatus::Disabled:       return "отключено";
+    case DeviceStatus::Decommissioned: return "списано";
+    }
+    return "?";
+}
 
 std::uint64_t BaseDevice::NextId()
 {
@@ -14,6 +26,39 @@ std::uint64_t BaseDevice::NextId()
 std::uint64_t BaseDevice::TotalCreated()
 {
     return s_createdCount;
+}
+
+// Жизненный цикл: активировать / отключить / списать (необратимо)
+void BaseDevice::Activate()
+{
+    if (m_status == DeviceStatus::Decommissioned)
+    {
+        throw CommandDeniedError{ "устройство \"" + m_name
+                                  + "\" списано — вернуть его в работу нельзя" };
+    }
+    SetStatus(DeviceStatus::Active);
+    std::cout << "[" << m_name << "] статус: активно\n";
+}
+
+void BaseDevice::Deactivate()
+{
+    SetStatus(DeviceStatus::Disabled);
+    std::cout << "[" << m_name << "] статус: отключено (можно вернуть в активные)\n";
+}
+
+void BaseDevice::Decommission()
+{
+    SetStatus(DeviceStatus::Decommissioned); // необратимо: обратно не вернуть
+    std::cout << "[" << m_name << "] статус: списано (необратимо, остаётся в истории)\n";
+}
+
+void BaseDevice::EnsureOperable() const
+{
+    if (m_status != DeviceStatus::Active)
+    {
+        throw CommandDeniedError{ "устройство \"" + m_name + "\" в статусе \""
+                                  + ToString(m_status) + "\" — команда отклонена" };
+    }
 }
 
 BaseDevice::BaseDevice(std::string_view name)

@@ -104,8 +104,15 @@ void Zone::ExecuteTurnOnAll()
 
     std::cout << "[Зона] Выполняется команда «включить всё» в \"" << m_name << "\"...\n";
     // ЛР 7: for_each с лямбдой вместо ручного цикла; включить можно только
-    // то, что реализует ISwitchable (dynamic_cast: датчик -> nullptr)
+    // то, что реализует ISwitchable (dynamic_cast: датчик -> nullptr),
+    // и только устройства в статусе «активно»
     std::ranges::for_each(m_devices, [](const auto& device) {
+        if (!device->IsOperable())
+        {
+            std::cout << "[Зона] \"" << device->GetName() << "\" — статус \""
+                      << ToString(device->GetStatus()) << "\", команду пропускаем\n";
+            return;
+        }
         if (auto* switchable = dynamic_cast<ISwitchable*>(device.get()))
         {
             switchable->TurnOn();

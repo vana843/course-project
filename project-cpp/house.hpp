@@ -35,6 +35,9 @@ public:
     [[nodiscard]] std::optional<std::size_t> FindZone(std::string_view name) const;
     [[nodiscard]] Zone& GetZone(std::size_t index); // предусловие: индекс корректен
 
+    // В какой зоне стоит устройство (nullptr — устройства нет ни в одной зоне)
+    [[nodiscard]] Zone* FindDeviceZone(std::uint64_t deviceId);
+
     [[nodiscard]] std::size_t CountAllDevices() const;
     void PrintInfo() const;
 };

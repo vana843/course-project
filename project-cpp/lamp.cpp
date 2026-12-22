@@ -21,15 +21,18 @@ Lamp::~Lamp() noexcept // noexcept: деструктор не бросает и�
 
 bool Lamp::TurnOn()
 {
+    EnsureOperable(); // команда только активному устройству
     if (m_isOn)
     {
         std::cout << "[Lamp] \"" << GetName() << "\" уже включена.\n";
         return false;
     }
     m_isOn = true;
-    m_brightness = m_policy->TargetBrightness(); // поведение = объект политики
-    std::cout << "[Lamp] \"" << GetName() << "\" включена по правилу \"" << m_policy->Name()
-              << "\" (яркость=" << m_brightness << "%)\n";
+    // Выключение яркость не теряет: восстанавливается запомненная,
+    // а если её не было — берётся целевая от объекта поведения.
+    m_brightness = m_savedBrightness >= 0 ? m_savedBrightness
+                                          : m_policy->TargetBrightness();
+    std::cout << "[Lamp] \"" << GetName() << "\" включена (яркость=" << m_brightness << "%)\n";
     return true;
 }
 
@@ -41,7 +44,9 @@ bool Lamp::TurnOff()
         return false;
     }
     m_isOn = false;
-    std::cout << "[Lamp] \"" << GetName() << "\" выключена\n";
+    m_savedBrightness = m_brightness; // выключили — яркость ЗАПОМНИЛИ
+    std::cout << "[Lamp] \"" << GetName() << "\" выключена (яркость запомнена: "
+              << m_savedBrightness << "%)\n";
     return true;
 }
 
@@ -64,6 +69,7 @@ std::string Lamp::PolicyName() const
 // Правило стало ИСКЛЮЧЕНИЕМ: раньше возвращала false с сообщением (ЛР 4)
 bool Lamp::SetBrightness(int value)
 {
+    EnsureOperable(); // команда только активному устройству
     if (!m_isOn)
     {
         throw DeviceOffError{ GetName() }; // создание исключения
