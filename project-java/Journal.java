@@ -45,6 +45,15 @@ public class Journal {
         events.add(new Event(type, nowTimestamp(), description));
     }
 
+    // Восстановление события из файла сохранения (с исходным временем)
+    public void restoreEvent(Event event) {
+        events.add(event);
+    }
+
+    public List<Event> getEvents() {
+        return List.copyOf(events);
+    }
+
     public int size() {
         return events.size();
     }

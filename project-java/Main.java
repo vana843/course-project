@@ -33,12 +33,17 @@ public class Main {
     public static void main(String[] args) {
         System.out.println("========== КУРСОВОЙ ПРОЕКТ: СИСТЕМА «УМНЫЙ ДОМ» ==========\n");
 
-        // Основной сценарий, шаг 1: регистрация дома и разбиение на зоны
+        // Основной сценарий, шаг 1: регистрация дома и разбиение на зоны.
+        // Если сохранение есть — состояние восстанавливается из файла.
         House house = new House("Коттедж на холме");
-        house.addZone("Гостиная");
-        house.addZone("Прихожая");
         Journal journal = new Journal();
         Controller controller = new Controller(house, journal);
+
+        final String saveFile = "smart_home.txt";
+        if (!controller.load(saveFile)) {
+            house.addZone("Гостиная");
+            house.addZone("Прихожая");
+        }
 
         while (true) {
             System.out.println("\n========== МЕНЮ ==========");
@@ -52,11 +57,22 @@ public class Main {
             System.out.println(" 8 — включить/отключить сценарий");
             System.out.println(" 9 — журнал событий");
             System.out.println("10 — сценарии и датчики");
+            System.out.println("11 — сохранить состояние");
             System.out.println(" 0 — выход");
 
             int choice = askInt("> ");
             if (choice == 0) {
+                // Автосохранение при выходе: состояние живёт между запусками
+                System.out.println(controller.save(saveFile)
+                        ? "Состояние сохранено в " + saveFile
+                        : "Не удалось сохранить состояние!");
                 break;
+            }
+            if (choice == 11) {
+                System.out.println(controller.save(saveFile)
+                        ? "Состояние сохранено в " + saveFile
+                        : "Не удалось сохранить состояние!");
+                continue;
             }
 
             try {

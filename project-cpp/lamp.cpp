@@ -66,6 +66,21 @@ std::string Lamp::PolicyName() const
     return m_policy->Name();
 }
 
+int Lamp::GetPolicyIndex() const
+{
+    const std::string name = m_policy->Name();
+    if (name == "Экономичный режим")   return 0;
+    if (name == "Стандартный режим")   return 1;
+    return 2; // максимальный
+}
+
+void Lamp::RestoreState(bool on, int brightness, int savedBrightness)
+{
+    m_isOn = on;
+    m_brightness = brightness;
+    m_savedBrightness = savedBrightness;
+}
+
 // Правило стало ИСКЛЮЧЕНИЕМ: раньше возвращала false с сообщением (ЛР 4)
 bool Lamp::SetBrightness(int value)
 {

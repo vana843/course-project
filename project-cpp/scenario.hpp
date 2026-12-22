@@ -70,6 +70,8 @@ public:
     [[nodiscard]] const std::shared_ptr<Sensor>& GetSensor() const noexcept { return m_sensor; }
     [[nodiscard]] const std::vector<ScenarioAction>& GetActions() const noexcept { return m_actions; }
     [[nodiscard]] bool InWindow(int hour) const { return hour >= m_fromHour && hour < m_toHour; }
+    [[nodiscard]] int GetFromHour() const noexcept { return m_fromHour; }
+    [[nodiscard]] int GetToHour() const noexcept { return m_toHour; }
 
     void SetState(ScenarioState state) noexcept { m_state = state; } // Fired -> Active
 };

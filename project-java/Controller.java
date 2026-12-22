@@ -275,4 +275,177 @@ public class Controller {
             house.getZone(i).printDevices();
         }
     }
+
+    // ============================================================
+    // СЕРИАЛИЗАЦИЯ: построчный файл «поле|поле|...».
+    // Автосохранение при выходе, загрузка при старте.
+    // ============================================================
+    public boolean save(String path) {
+        try (var out = new java.io.PrintWriter(path, "UTF-8")) {
+            out.println("lastId|" + BaseDevice.getLastId());
+            out.println("house|" + house.getName());
+
+            int zoneIdx = 0;
+            for (int i = 0; i < house.getZoneCount(); i++) {
+                Zone zone = house.getZone(i);
+                out.println("zone|" + zoneIdx + "|" + zone.getName() + "|"
+                        + (zone.isActive() ? 1 : 0));
+                for (BaseDevice device : zone.getDevices()) {
+                    int status = device.getStatus().ordinal();
+                    if (device instanceof Lamp lamp) {
+                        out.println("lamp|" + lamp.getId() + "|" + lamp.getName() + "|"
+                                + zoneIdx + "|" + status + "|" + (lamp.isOn() ? 1 : 0) + "|"
+                                + lamp.getBrightness() + "|" + lamp.getSavedBrightness() + "|"
+                                + lamp.getPolicyIndex());
+                    } else if (device instanceof Thermostat thermo) {
+                        out.println("thermo|" + thermo.getId() + "|" + thermo.getName() + "|"
+                                + zoneIdx + "|" + status + "|" + thermo.getTarget());
+                    } else if (device instanceof Sensor sensor) {
+                        out.println("sensor|" + sensor.getId() + "|" + sensor.getName() + "|"
+                                + zoneIdx + "|" + status + "|" + sensor.getType().ordinal() + "|"
+                                + sensor.getHoldTimeSec() + "|" + sensor.getLastReading());
+                    } else if (device instanceof DoorLock lock) {
+                        out.println("lock|" + lock.getId() + "|" + lock.getName() + "|"
+                                + zoneIdx + "|" + status + "|" + (lock.isLocked() ? 1 : 0));
+                    }
+                }
+                zoneIdx++;
+            }
+
+            for (int i = 0; i < scenarios.size(); i++) {
+                Scenario scenario = scenarios.get(i);
+                out.println("scenario|" + scenario.getName() + "|" + scenario.getPriority() + "|"
+                        + scenario.getState().ordinal() + "|" + scenario.getSensor().getId() + "|"
+                        + scenario.getFromHour() + "|" + scenario.getToHour());
+                for (ScenarioAction action : scenario.getActions()) {
+                    out.println("action|" + i + "|" + action.kind().ordinal() + "|"
+                            + action.target().getId());
+                }
+            }
+
+            for (Journal.Event event : journal.getEvents()) {
+                out.println("event|" + event.type().ordinal() + "|" + event.timestamp() + "|"
+                        + event.description());
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean load(String path) {
+        java.io.File file = new java.io.File(path);
+        if (!file.exists()) {
+            return false;
+        }
+
+        // Строим систему тихо: вывод при загрузке подавляется
+        var oldOut = System.out;
+        System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));
+
+        List<BaseDevice> loaded = new ArrayList<>();
+        Map<Long, Integer> sensorIndexById = new HashMap<>();
+        List<String> pendingNames = new ArrayList<>();
+        List<Integer> pendingPriority = new ArrayList<>();
+        List<int[]> pendingStateSensor = new ArrayList<>();  // state | sensorId
+        List<int[]> pendingWindow = new ArrayList<>();       // from | to
+        List<int[]> pendingActions = new ArrayList<>();      // сценарий | вид | устройство
+        long lastId = 0;
+
+        try {
+            for (String line : java.nio.file.Files.readAllLines(file.toPath())) {
+                String[] parts = line.split("\\|", -1);
+                if (parts.length == 0 || parts[0].isEmpty()) {
+                    continue;
+                }
+                String tag = parts[0];
+                switch (tag) {
+                    case "lastId" -> lastId = Long.parseLong(parts[1]);
+                    case "house" -> house.setName(parts[1]);
+                    case "zone" -> {
+                        house.addZone(parts[2]);
+                        if (parts[3].equals("0")) {
+                            house.getZone(Integer.parseInt(parts[1])).setActive(false);
+                        }
+                    }
+                    case "lamp" -> {
+                        BrightnessPolicy policy = parts[8].equals("0") ? new EcoBrightness()
+                                : parts[8].equals("1") ? new StandardBrightness()
+                                        : new EcoBrightness();
+                        Lamp lamp = new Lamp(parts[2], policy);
+                        lamp.restoreState(parts[5].equals("1"), Integer.parseInt(parts[6]),
+                                Integer.parseInt(parts[7]));
+                        lamp.restoreStatus(DeviceStatus.values()[Integer.parseInt(parts[4])]);
+                        addDevice(lamp, Integer.parseInt(parts[3]));
+                        loaded.add(lamp);
+                    }
+                    case "thermo" -> {
+                        Thermostat thermo = new Thermostat(parts[2]);
+                        thermo.restoreTarget(Integer.parseInt(parts[5]));
+                        thermo.restoreStatus(DeviceStatus.values()[Integer.parseInt(parts[4])]);
+                        addDevice(thermo, Integer.parseInt(parts[3]));
+                        loaded.add(thermo);
+                    }
+                    case "sensor" -> {
+                        Sensor sensor = new MotionSensor(parts[2], Integer.parseInt(parts[6]));
+                        sensor.restoreStatus(DeviceStatus.values()[Integer.parseInt(parts[4])]);
+                        sensor.restoreLastReading(parts[7]);
+                        addDevice(sensor, Integer.parseInt(parts[3]));
+                        loaded.add(sensor);
+                        sensorIndexById.put(sensor.getId(), sensors.size());
+                        sensors.add(sensor);
+                    }
+                    case "lock" -> {
+                        DoorLock lock = new DoorLock(parts[2]);
+                        lock.restoreStatus(DeviceStatus.values()[Integer.parseInt(parts[4])]);
+                        lock.restoreLocked(parts[5].equals("1"));
+                        addDevice(lock, Integer.parseInt(parts[3]));
+                        loaded.add(lock);
+                    }
+                    case "scenario" -> {
+                        pendingNames.add(parts[1]);
+                        pendingPriority.add(Integer.parseInt(parts[2]));
+                        pendingStateSensor.add(new int[] { Integer.parseInt(parts[3]),
+                                Integer.parseInt(parts[4]) });
+                        pendingWindow.add(new int[] { Integer.parseInt(parts[5]),
+                                Integer.parseInt(parts[6]) });
+                    }
+                    case "action" -> pendingActions.add(new int[] { Integer.parseInt(parts[1]),
+                            Integer.parseInt(parts[2]), Integer.parseInt(parts[3]) });
+                    case "event" -> journal.restoreEvent(new Journal.Event(
+                            Journal.EventType.values()[Integer.parseInt(parts[1])], parts[2],
+                            parts[3]));
+                    default -> { }
+                }
+            }
+        } catch (java.io.IOException e) {
+            System.setOut(oldOut);
+            System.out.println("[Load] ошибка чтения файла: " + e.getMessage());
+            return false;
+        } catch (RuntimeException e) {
+            System.setOut(oldOut);
+            System.out.println("[Load] файл повреждён: " + e.getMessage());
+            return false;
+        } finally {
+            System.setOut(oldOut);
+        }
+
+        // Сценарии создаются после устройств: датчик ищется по id
+        for (int i = 0; i < pendingNames.size(); i++) {
+            long sensorId = pendingStateSensor.get(i)[1];
+            int sensorIdx = sensorIndexById.getOrDefault(sensorId, 0);
+            Scenario scenario = addScenario(pendingNames.get(i), pendingPriority.get(i),
+                    sensorIdx, pendingWindow.get(i)[0], pendingWindow.get(i)[1]);
+            scenario.setState(ScenarioState.values()[pendingStateSensor.get(i)[0]]);
+        }
+        for (int[] action : pendingActions) {
+            addScenarioAction(action[0], ScenarioAction.Kind.values()[action[1]], action[2]);
+        }
+
+        BaseDevice.setLastId(lastId); // нумерация продолжается
+        System.out.println("[Load] состояние загружено: \"" + house.getName() + "\", зон: "
+                + house.getZoneCount() + ", устройств: " + loaded.size() + ", сценариев: "
+                + scenarios.size() + ", событий: " + journal.size());
+        return true;
+    }
 }

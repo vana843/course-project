@@ -103,6 +103,14 @@ public class Scenario {
         return hour >= fromHour && hour < toHour;
     }
 
+    public int getFromHour() {
+        return fromHour;
+    }
+
+    public int getToHour() {
+        return toHour;
+    }
+
     public void setState(ScenarioState newState) { // Fired -> Active
         state = newState;
     }

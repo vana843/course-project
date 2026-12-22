@@ -52,6 +52,15 @@ public class Thermostat extends BaseDevice implements Switchable {
         System.out.println("[Thermostat] \"" + getName() + "\" целевая температура = " + value + "°C");
     }
 
+    public int getTarget() {
+        return target;
+    }
+
+    // Восстановление из файла сохранения (тихо)
+    public void restoreTarget(int value) {
+        target = value;
+    }
+
     @Override
     public String stateLine() {
         return "[Термостат] " + getName() + ": " + (on ? "греет до " + target + "°C" : "выключен");

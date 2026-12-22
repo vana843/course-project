@@ -49,6 +49,8 @@ public:
 
     static std::uint64_t NextId();
     static std::uint64_t TotalCreated();
+    static std::uint64_t GetLastId() noexcept { return s_lastId; }       // для сериализации
+    static void SetLastId(std::uint64_t value) noexcept { s_lastId = value; }
 
     [[nodiscard]] std::string_view GetName() const noexcept { return m_name; }
     [[nodiscard]] std::uint64_t GetId() const noexcept { return m_id; }
@@ -63,6 +65,9 @@ public:
     // Команду можно отдать только активному устройству;
     // иначе — CommandDeniedError (отказ логируется контроллером).
     void EnsureOperable() const;
+
+    // Восстановление статуса из файла сохранения (тихо, без сообщений)
+    void RestoreStatus(DeviceStatus status) noexcept { m_status = status; }
 
     // НЕвиртуальный метод — РАННЕЕ связывание (демо из ЛР 5, сохранено)
     [[nodiscard]] std::string Kind() const { return "устройство"; }

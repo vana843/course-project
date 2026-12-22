@@ -48,6 +48,11 @@ public abstract class Sensor extends BaseDevice {
         return lastReading;
     }
 
+    // Восстановление последнего показания из файла сохранения (тихо)
+    public void restoreLastReading(String value) {
+        lastReading = value;
+    }
+
     // Публикует показание: пара «значение + момент времени».
     // Журнал обновляет контроллер (событие «изменение показания»).
     public Reading publishReading(String value) {

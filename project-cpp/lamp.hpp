@@ -49,6 +49,14 @@ public:
     // РАННЕЕ связывание: невиртуальный метод, СКРЫВАЕТ BaseDevice::Kind()
     [[nodiscard]] std::string Kind() const { return "лампа"; }
 
+    // Геттеры для сериализации
+    [[nodiscard]] int GetBrightness() const noexcept { return m_brightness; }
+    [[nodiscard]] int GetSavedBrightness() const noexcept { return m_savedBrightness; }
+    [[nodiscard]] int GetPolicyIndex() const;   // 0 экод / 1 стандарт / 2 максимальный
+
+    // Восстановление состояния из файла сохранения (тихо)
+    void RestoreState(bool on, int brightness, int savedBrightness);
+
     // ПОЗДНЕЕ связывание: override — дополняет виртуальный метод базы
     [[nodiscard]] std::string Describe() const override;
 

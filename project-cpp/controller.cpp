@@ -6,8 +6,10 @@
 #include "motion_sensor.hpp"
 
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <ranges>
+#include <sstream>
 
 namespace smarthome
 {

@@ -68,6 +68,30 @@ public class Lamp extends BaseDevice implements Switchable, Comparable<Lamp> {
         return policy.name();
     }
 
+    // Геттеры для сериализации
+    public int getBrightness() {
+        return brightness;
+    }
+
+    public int getSavedBrightness() {
+        return savedBrightness;
+    }
+
+    public int getPolicyIndex() {
+        return switch (policy.name()) {
+            case "Экономичный режим" -> 0;
+            case "Стандартный режим" -> 1;
+            default -> 2;
+        };
+    }
+
+    // Восстановление состояния из файла сохранения (тихо)
+    public void restoreState(boolean onState, int newBrightness, int newSavedBrightness) {
+        on = onState;
+        brightness = newBrightness;
+        savedBrightness = newSavedBrightness;
+    }
+
     // Правило стало ИСКЛЮЧЕНИЕМ: выключенная лампа -> проверяемое исключение,
     // диапазон -> непроверяемое BrightnessRangeException.
     public void setBrightness(int value) throws DeviceOffException {

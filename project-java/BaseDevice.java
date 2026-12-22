@@ -25,6 +25,15 @@ public abstract class BaseDevice {
         return ++lastId;
     }
 
+    // Для сериализации: нумерация продолжается после загрузки
+    public static long getLastId() {
+        return lastId;
+    }
+
+    public static void setLastId(long value) {
+        lastId = value;
+    }
+
     public static long totalCreated() {
         return createdCount;
     }
@@ -72,6 +81,11 @@ public abstract class BaseDevice {
             throw new CommandDeniedException("устройство \"" + name + "\" в статусе \""
                     + status.ru() + "\" — команда отклонена");
         }
+    }
+
+    // Восстановление статуса из файла сохранения (тихо)
+    public void restoreStatus(DeviceStatus newStatus) {
+        status = newStatus;
     }
 
     public void addLogLine(String entry) {

@@ -27,6 +27,7 @@ public:
     ~House();
 
     [[nodiscard]] std::string_view GetName() const noexcept { return m_name; }
+    void SetName(const std::string& name) { m_name = name; } // для загрузки из файла
     [[nodiscard]] std::size_t GetZoneCount() const noexcept { return m_zones.size(); }
 
     void AddZone(std::string_view zoneName); // дом сам создаёт зону (композиция)

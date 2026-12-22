@@ -6,7 +6,7 @@ import java.util.Optional;
 // зоны умирают вместе с домом (сборщик мусора убирает недостижимые).
 public class House {
 
-    private final String name;
+    private String name;
     private final List<Zone> zones;
 
     public House(String name) {
@@ -27,6 +27,11 @@ public class House {
     public void addZone(String zoneName) {
         zones.add(new Zone(zoneName));
         System.out.println("[Дом] Добавлена зона \"" + zoneName + "\". Всего зон: " + zones.size());
+    }
+
+    // Для загрузки состояния из файла
+    public void setName(String newName) {
+        name = newName;
     }
 
     // Зоны с номерами: меню показывает список перед выбором номера

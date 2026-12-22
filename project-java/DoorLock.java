@@ -31,6 +31,11 @@ public final class DoorLock extends BaseDevice {
         return locked;
     }
 
+    // Восстановление из файла сохранения (тихо)
+    public void restoreLocked(boolean lockedState) {
+        locked = lockedState;
+    }
+
     @Override
     public String describe() {
         return "Дверной замок \"" + getName() + "\" — критичное действие требует подтверждения";

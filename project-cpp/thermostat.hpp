@@ -22,6 +22,10 @@ private:
     int m_current{ 20 };
 
 public:
+    // Геттер/восстановление для сериализации (тихо)
+    [[nodiscard]] int GetTarget() const noexcept { return m_target; }
+    void RestoreTarget(int value) noexcept { m_target = value; }
+
     explicit Thermostat(std::string_view name);
     ~Thermostat() noexcept override;
 

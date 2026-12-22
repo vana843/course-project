@@ -49,6 +49,12 @@ public:
     void ExecuteTurnOnAll();
     void PrintContents() const;
     void PrintDevices() const; // список устройств зоны с id (для меню)
+
+    // Доступ к устройствам для сериализации
+    [[nodiscard]] const std::vector<std::shared_ptr<BaseDevice>>& Devices() const noexcept
+    {
+        return m_devices;
+    }
 };
 
 } // namespace smarthome

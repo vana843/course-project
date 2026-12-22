@@ -35,6 +35,9 @@ private:
 
 public:
     void Add(EventType type, const std::string& description);
+    // Восстановление события из файла сохранения (с исходным временем)
+    void RestoreEvent(const Event& event) { m_events.push_back(event); }
+    [[nodiscard]] const std::vector<Event>& Events() const noexcept { return m_events; }
     [[nodiscard]] std::size_t Size() const noexcept { return m_events.size(); }
     void PrintAll() const;
 };

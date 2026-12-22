@@ -36,6 +36,9 @@ public:
     [[nodiscard]] int GetHoldTimeSec() const noexcept { return m_holdTimeSec; }
     [[nodiscard]] std::string_view GetLastReading() const noexcept { return m_lastReading; }
 
+    // Восстановление последнего показания из файла сохранения (тихо)
+    void RestoreLastReading(const std::string& value) { m_lastReading = value; }
+
     // Публикует показание: пара «значение + момент времени».
     // Журнал обновляет контроллер (событие «изменение показания»).
     [[nodiscard]] Reading PublishReading(const std::string& value);

@@ -24,6 +24,9 @@ public:
 
     [[nodiscard]] bool IsLocked() const noexcept { return m_locked; }
 
+    // Восстановление из файла сохранения (тихо)
+    void RestoreLocked(bool locked) noexcept { m_locked = locked; }
+
     [[nodiscard]] std::string Describe() const override;
     [[nodiscard]] std::string GetStateLine() const override;
 };
