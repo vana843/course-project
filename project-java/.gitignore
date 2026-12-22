@@ -1,2 +1,5 @@
-﻿output.txt
+output.txt
 *.class
+
+# файл сохранения состояния
+smart_home.txt

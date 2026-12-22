@@ -3,3 +3,6 @@ out.txt
 x64/
 lab07/.vs/
 *.obj
+
+# файл сохранения состояния
+smart_home.txt

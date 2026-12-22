@@ -69,6 +69,10 @@ public:
     // Восстановление статуса из файла сохранения (тихо, без сообщений)
     void RestoreStatus(DeviceStatus status) noexcept { m_status = status; }
 
+    // Восстановление инвентарного номера из файла: ссылки сценариев и
+    // действия сохраняются по id — номера не должны «перепрыгивать»
+    void RestoreId(std::uint64_t value) noexcept { m_id = value; }
+
     // НЕвиртуальный метод — РАННЕЕ связывание (демо из ЛР 5, сохранено)
     [[nodiscard]] std::string Kind() const { return "устройство"; }
 

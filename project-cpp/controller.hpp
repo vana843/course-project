@@ -64,6 +64,10 @@ public:
     void PrintZones() const;    // зоны с номерами: меню показывает перед выбором
     void PrintDevices() const;  // устройства всех зон с id: перед выбором id
 
+    // Валидация ввода в меню: сколько зон/датчиков существует
+    [[nodiscard]] std::size_t GetZoneCount() const noexcept { return m_house.GetZoneCount(); }
+    [[nodiscard]] std::size_t GetSensorCount() const noexcept { return m_sensors.size(); }
+
     // Сериализация: сохранение состояния в файл и загрузка из него
     bool Save(const std::string& path) const;
     bool Load(const std::string& path);

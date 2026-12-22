@@ -43,6 +43,10 @@ public class Main {
         if (!controller.load(saveFile)) {
             house.addZone("Гостиная");
             house.addZone("Прихожая");
+            System.out.println("Новая регистрация: дом и зоны созданы. Устройств пока нет —");
+            System.out.println("добавьте их через пункт 2 меню, затем создайте сценарии (пункт 4).");
+            System.out.println("При выходе состояние сохранится в " + saveFile
+                    + " и восстановится при следующем запуске.");
         }
 
         while (true) {
@@ -112,6 +116,10 @@ public class Main {
         String name = askLine("  имя устройства: ");
         controller.printZones(); // показываем зоны — выбираешь номер из списка
         int zoneIndex = askInt("  номер зоны из списка: ");
+        if (zoneIndex < 0 || zoneIndex >= controller.getZoneCount()) {
+            System.out.println("  зоны с таким номером нет — устройство не добавлено");
+            return;
+        }
 
         switch (type) {
             case 1 -> {
@@ -163,6 +171,10 @@ public class Main {
         int priority = askInt("  приоритет (число, выше = важнее): ");
         controller.printSensors(); // датчики с индексами — выбираешь из списка
         int sensorIndex = askInt("  датчик-триггер [индекс из списка]: ");
+        if (sensorIndex < 0 || sensorIndex >= controller.getSensorCount()) {
+            System.out.println("  датчика с таким индексом нет — сценарий не создан");
+            return;
+        }
         int fromHour = askInt("  окно расписания: с часа ");
         int toHour = askInt("  по час (не включительно): ");
         controller.addScenario(name, priority, sensorIndex, fromHour, toHour);

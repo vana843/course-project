@@ -8,9 +8,8 @@ public abstract class BaseDevice {
     private static long lastId = 0;
     private static long createdCount = 0;
 
-    protected final long id;
-    protected String name;
-    private DeviceLog log;
+    protected long id; // не final: восстанавливается из файла сохранения
+    protected String name;    private DeviceLog log;
     private DeviceStatus status = DeviceStatus.ACTIVE;
 
     protected BaseDevice(String name) {
@@ -86,6 +85,11 @@ public abstract class BaseDevice {
     // Восстановление статуса из файла сохранения (тихо)
     public void restoreStatus(DeviceStatus newStatus) {
         status = newStatus;
+    }
+
+    // Восстановление инвентарного номера: ссылки сценариев сохраняются по id
+    public void restoreId(long value) {
+        id = value;
     }
 
     public void addLogLine(String entry) {

@@ -244,8 +244,8 @@ void Controller::RunAutomationTick(int hour)
         return;
     }
 
-    // 2. Приоритеты: сортируем по убыванию — важные срабатывают первыми
-    std::ranges::sort(firing, {}, &Scenario::GetPriority);
+    // 2. Приоритеты: сортируем по УБЫВАНИЮ — важные срабатывают первыми
+    std::ranges::sort(firing, std::ranges::greater{}, &Scenario::GetPriority);
 
     // 3. Выполнение с разрешением конфликтов: устройство уже затребовано
     //    более приоритетным сценарием — менее приоритетный подавляется.

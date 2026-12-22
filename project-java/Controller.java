@@ -60,6 +60,14 @@ public class Controller {
         return scenarios.size();
     }
 
+    public int getZoneCount() {
+        return house.getZoneCount();
+    }
+
+    public int getSensorCount() {
+        return sensors.size();
+    }
+
     public void activateScenario(int scenarioIndex) {
         scenarios.get(scenarioIndex).activate();
     }
@@ -359,7 +367,8 @@ public class Controller {
                     continue;
                 }
                 String tag = parts[0];
-                switch (tag) {
+                try {
+                    switch (tag) {
                     case "lastId" -> lastId = Long.parseLong(parts[1]);
                     case "house" -> house.setName(parts[1]);
                     case "zone" -> {
@@ -377,6 +386,7 @@ public class Controller {
                                 Integer.parseInt(parts[7]));
                         lamp.restoreStatus(DeviceStatus.values()[Integer.parseInt(parts[4])]);
                         addDevice(lamp, Integer.parseInt(parts[3]));
+                        lamp.restoreId(Long.parseLong(parts[1]));
                         loaded.add(lamp);
                     }
                     case "thermo" -> {
@@ -384,6 +394,7 @@ public class Controller {
                         thermo.restoreTarget(Integer.parseInt(parts[5]));
                         thermo.restoreStatus(DeviceStatus.values()[Integer.parseInt(parts[4])]);
                         addDevice(thermo, Integer.parseInt(parts[3]));
+                        thermo.restoreId(Long.parseLong(parts[1]));
                         loaded.add(thermo);
                     }
                     case "sensor" -> {
@@ -391,6 +402,7 @@ public class Controller {
                         sensor.restoreStatus(DeviceStatus.values()[Integer.parseInt(parts[4])]);
                         sensor.restoreLastReading(parts[7]);
                         addDevice(sensor, Integer.parseInt(parts[3]));
+                        sensor.restoreId(Long.parseLong(parts[1]));
                         loaded.add(sensor);
                         sensorIndexById.put(sensor.getId(), sensors.size());
                         sensors.add(sensor);
@@ -400,6 +412,7 @@ public class Controller {
                         lock.restoreStatus(DeviceStatus.values()[Integer.parseInt(parts[4])]);
                         lock.restoreLocked(parts[5].equals("1"));
                         addDevice(lock, Integer.parseInt(parts[3]));
+                        lock.restoreId(Long.parseLong(parts[1]));
                         loaded.add(lock);
                     }
                     case "scenario" -> {
@@ -416,6 +429,9 @@ public class Controller {
                             Journal.EventType.values()[Integer.parseInt(parts[1])], parts[2],
                             parts[3]));
                     default -> { }
+                    }
+                } catch (RuntimeException lineError) {
+                    System.err.println("[Load] строка пропущена: " + lineError.getMessage());
                 }
             }
         } catch (java.io.IOException e) {
@@ -436,7 +452,9 @@ public class Controller {
             int sensorIdx = sensorIndexById.getOrDefault(sensorId, 0);
             Scenario scenario = addScenario(pendingNames.get(i), pendingPriority.get(i),
                     sensorIdx, pendingWindow.get(i)[0], pendingWindow.get(i)[1]);
-            scenario.setState(ScenarioState.values()[pendingStateSensor.get(i)[0]]);
+            // «Сработал» — отметка факта: после загрузки сценарий продолжает работать
+            ScenarioState restored = ScenarioState.values()[pendingStateSensor.get(i)[0]];
+            scenario.setState(restored == ScenarioState.FIRED ? ScenarioState.ACTIVE : restored);
         }
         for (int[] action : pendingActions) {
             addScenarioAction(action[0], ScenarioAction.Kind.values()[action[1]], action[2]);

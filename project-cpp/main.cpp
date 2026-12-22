@@ -85,6 +85,10 @@ int main()
     {
         house.AddZone("Гостиная");
         house.AddZone("Прихожая");
+        std::cout << "Новая регистрация: дом и зоны созданы. Устройств пока нет —\n"
+                  << "добавьте их через пункт 2 меню, затем создайте сценарии (пункт 4).\n"
+                  << "При выходе состояние сохранится в " << saveFile
+                  << " и восстановится при следующем запуске.\n";
     }
 
     while (true)
@@ -98,10 +102,10 @@ int main()
             << " 5 — жизненный цикл устройства (вкл/выкл/списать)\n"
             << " 6 — сымитировать срабатывание датчика\n"
             << " 7 — запустить тик автоматики (главный цикл)\n"
-            << "11 — сохранить состояние\n"
             << " 8 — включить/отключить сценарий\n"
             << " 9 — журнал событий\n"
             << "10 — сценарии и датчики\n"
+            << "11 — сохранить состояние\n"
             << " 0 — выход\n";
 
         const int choice = AskInt("> ");
@@ -141,6 +145,11 @@ int main()
                 const std::string name = AskLine("  имя устройства: ");
                 controller.PrintZones(); // показываем зоны — выбираешь номер из списка
                 const int zoneIndex = AskInt("  номер зоны из списка: ");
+                if (zoneIndex < 0 || zoneIndex >= static_cast<int>(controller.GetZoneCount()))
+                {
+                    std::cout << "  зоны с таким номером нет — устройство не добавлено\n";
+                    break;
+                }
 
                 switch (type)
                 {
@@ -221,6 +230,11 @@ int main()
                 const int priority = AskInt("  приоритет (число, выше = важнее): ");
                 controller.PrintSensors(); // датчики с индексами — выбираешь из списка
                 const int sensorIndex = AskInt("  датчик-триггер [индекс из списка]: ");
+                if (sensorIndex < 0 || sensorIndex >= static_cast<int>(controller.GetSensorCount()))
+                {
+                    std::cout << "  датчика с таким индексом нет — сценарий не создан\n";
+                    break;
+                }
                 const int fromHour = AskInt("  окно расписания: с часа ");
                 const int toHour = AskInt("  по час (не включительно): ");
                 auto& scenario = controller.AddScenario(name, priority, sensorIndex, fromHour, toHour);

@@ -180,6 +180,7 @@ bool Controller::Load(const std::string& path)
                     lamp->RestoreState(parts[5] == "1", std::stoi(parts[6]), std::stoi(parts[7]));
                     lamp->RestoreStatus(static_cast<DeviceStatus>(std::stoi(parts[4])));
                     AddDevice(lamp, std::stoul(parts[3]));
+                    lamp->RestoreId(static_cast<std::uint64_t>(std::stoi(parts[1])));
                     loaded.push_back(lamp);
                 }
                 else if (tag == "thermo")
@@ -188,6 +189,7 @@ bool Controller::Load(const std::string& path)
                     thermo->RestoreTarget(std::stoi(parts[5]));
                     thermo->RestoreStatus(static_cast<DeviceStatus>(std::stoi(parts[4])));
                     AddDevice(thermo, std::stoul(parts[3]));
+                    thermo->RestoreId(static_cast<std::uint64_t>(std::stoi(parts[1])));
                     loaded.push_back(thermo);
                 }
                 else if (tag == "sensor")
@@ -196,6 +198,7 @@ bool Controller::Load(const std::string& path)
                     sensor->RestoreStatus(static_cast<DeviceStatus>(std::stoi(parts[4])));
                     sensor->RestoreLastReading(parts[7]);
                     AddDevice(sensor, std::stoul(parts[3]));
+                    sensor->RestoreId(static_cast<std::uint64_t>(std::stoi(parts[1])));
                     loaded.push_back(sensor);
                     sensorIndexById.emplace_back(sensor->GetId(),
                                                  static_cast<int>(m_sensors.size()));
@@ -207,6 +210,7 @@ bool Controller::Load(const std::string& path)
                     lock->RestoreStatus(static_cast<DeviceStatus>(std::stoi(parts[4])));
                     lock->RestoreLocked(parts[5] == "1");
                     AddDevice(lock, std::stoul(parts[3]));
+                    lock->RestoreId(static_cast<std::uint64_t>(std::stoi(parts[1])));
                     loaded.push_back(lock);
                 }
                 else if (tag == "scenario")
@@ -257,7 +261,11 @@ bool Controller::Load(const std::string& path)
         auto& scenario = AddScenario(pendingNames[i], pendingPriority[i],
                                      static_cast<std::size_t>(sensorIdx),
                                      pendingWindow[i][0], pendingWindow[i][1]);
-        scenario.SetState(static_cast<ScenarioState>(pendingStateSensor[i][0]));
+        // «Сработал» — отметка факта, а не состояние для хранения:
+        // после загрузки сценарий продолжает работать
+        auto restoredState = static_cast<ScenarioState>(pendingStateSensor[i][0]);
+        scenario.SetState(restoredState == ScenarioState::Fired ? ScenarioState::Active
+                                                                : restoredState);
     }
 
     for (const auto& [scIdx, kindIdx, devId] : pendingActions)
