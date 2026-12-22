@@ -14,6 +14,7 @@ public class Thermostat extends BaseDevice implements Switchable {
 
     @Override
     public boolean turnOn() {
+        ensureOperable(); // команда только активному устройству
         if (on) {
             System.out.println("[Thermostat] \"" + getName() + "\" уже работает.");
             return false;
@@ -41,6 +42,7 @@ public class Thermostat extends BaseDevice implements Switchable {
 
     // Правило стало ИСКЛЮЧЕНИЕМ: температура вне [16..30] -> BrightnessRangeException
     public void setTarget(int value) {
+        ensureOperable(); // команда только активному устройству
         if (value < TARGET_MIN || value > TARGET_MAX) {
             throw new BrightnessRangeException("целевая температура " + value
                     + "°C вне диапазона [" + TARGET_MIN + ".." + TARGET_MAX + "] для \""

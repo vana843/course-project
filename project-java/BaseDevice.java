@@ -2,6 +2,7 @@ import java.util.ArrayList;
 
 // Абстрактный базовый класс иерархии (из ЛР 4).
 // ЛР 5: добавлен final-метод kind() — демонстрация РАННЕГО связывания.
+// Курсовой проект: жизненный цикл устройства (DeviceStatus).
 public abstract class BaseDevice {
 
     private static long lastId = 0;
@@ -10,6 +11,7 @@ public abstract class BaseDevice {
     protected final long id;
     protected String name;
     private DeviceLog log;
+    private DeviceStatus status = DeviceStatus.ACTIVE;
 
     protected BaseDevice(String name) {
         this.id = nextId();
@@ -33,6 +35,43 @@ public abstract class BaseDevice {
 
     public long getId() {
         return id;
+    }
+
+    public DeviceStatus getStatus() {
+        return status;
+    }
+
+    public boolean isOperable() {
+        return status == DeviceStatus.ACTIVE;
+    }
+
+    // Жизненный цикл: активировать / отключить / списать (необратимо)
+    public void activate() {
+        if (status == DeviceStatus.DECOMMISSIONED) {
+            throw new CommandDeniedException(
+                    "устройство \"" + name + "\" списано — вернуть его в работу нельзя");
+        }
+        status = DeviceStatus.ACTIVE;
+        System.out.println("[" + name + "] статус: активно");
+    }
+
+    public void deactivate() {
+        status = DeviceStatus.DISABLED;
+        System.out.println("[" + name + "] статус: отключено (можно вернуть в активные)");
+    }
+
+    public void decommission() {
+        status = DeviceStatus.DECOMMISSIONED; // необратимо: обратно не вернуть
+        System.out.println("[" + name + "] статус: списано (необратимо, остаётся в истории)");
+    }
+
+    // Команду можно отдать только активному устройству;
+    // иначе — CommandDeniedException (отказ логируется контроллером).
+    public void ensureOperable() {
+        if (!isOperable()) {
+            throw new CommandDeniedException("устройство \"" + name + "\" в статусе \""
+                    + status.ru() + "\" — команда отклонена");
+        }
     }
 
     public void addLogLine(String entry) {

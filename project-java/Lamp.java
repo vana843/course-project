@@ -1,8 +1,9 @@
 import java.util.Objects;
 
 // Наследник 1: МНОЖЕСТВЕННОЕ «наследование» — extends BaseDevice (состояние)
-// implements Switchable (контракт). Реализует и стандартный Comparable.
-// final-методы интерфейса/класса в Java не нужны — Comparable задаёт порядок.
+// implements Switchable (контракт) + Comparable (сортировка).
+// Курсовой проект: выключенная лампа ЗАПОМИНАЕТ яркость и восстанавливает её
+// при включении; команда активна только в статусе «активно».
 public class Lamp extends BaseDevice implements Switchable, Comparable<Lamp> {
 
     public static final int BRIGHTNESS_MIN = 0;
@@ -10,6 +11,7 @@ public class Lamp extends BaseDevice implements Switchable, Comparable<Lamp> {
 
     private boolean on;
     private int brightness;
+    private int savedBrightness = -1;   // яркость, запомненная при выключении (-1 = не было)
 
     // Объект поведения (п. 6 задания): лампа не решает сама, какой яркости
     // включаться, — поручает это политике. Подменили политику — изменилось поведение.
@@ -25,14 +27,16 @@ public class Lamp extends BaseDevice implements Switchable, Comparable<Lamp> {
     // Контракт Switchable
     @Override
     public boolean turnOn() {
+        ensureOperable(); // команда только активному устройству
         if (on) {
             System.out.println("[Lamp] \"" + getName() + "\" уже включена.");
             return false;
         }
         on = true;
-        brightness = policy.targetBrightness(); // поведение = объект политики
-        System.out.println("[Lamp] \"" + getName() + "\" включена по правилу \"" + policy.name()
-                + "\" (яркость=" + brightness + "%)");
+        // Выключение яркость не теряет: восстанавливается запомненная,
+        // а если её не было — берётся целевая от объекта поведения.
+        brightness = savedBrightness >= 0 ? savedBrightness : policy.targetBrightness();
+        System.out.println("[Lamp] \"" + getName() + "\" включена (яркость=" + brightness + "%)");
         return true;
     }
 
@@ -43,7 +47,9 @@ public class Lamp extends BaseDevice implements Switchable, Comparable<Lamp> {
             return false;
         }
         on = false;
-        System.out.println("[Lamp] \"" + getName() + "\" выключена");
+        savedBrightness = brightness; // выключили — яркость ЗАПОМНИЛИ
+        System.out.println("[Lamp] \"" + getName() + "\" выключена (яркость запомнена: "
+                + savedBrightness + "%)");
         return true;
     }
 
@@ -62,10 +68,10 @@ public class Lamp extends BaseDevice implements Switchable, Comparable<Lamp> {
         return policy.name();
     }
 
-    // Правило стало ИСКЛЮЧЕНИЕМ: выключенная лампа -> проверяемое исключение
-    // (DeviceOffException extends Exception — обязателен throws/catch),
+    // Правило стало ИСКЛЮЧЕНИЕМ: выключенная лампа -> проверяемое исключение,
     // диапазон -> непроверяемое BrightnessRangeException.
     public void setBrightness(int value) throws DeviceOffException {
+        ensureOperable(); // команда только активному устройству
         if (!on) {
             throw new DeviceOffException("устройство \"" + getName()
                     + "\" выключено — команда отклонена");
@@ -77,10 +83,6 @@ public class Lamp extends BaseDevice implements Switchable, Comparable<Lamp> {
         brightness = value;
         System.out.println("[Lamp] \"" + getName() + "\" яркость = " + value + "%");
     }
-
-    // РАННЕЕ связывание: final-метод kind() объявлен в BaseDevice и в наследниках
-    // НЕ переопределяется — в Java это запрещено. Поэтому вызов ref.kind() через
-    // ссылку на BaseDevice всегда выполняет версию базы: разрешение при компиляции.
 
     // ПОЗДНЕЕ связывание: дополняет метод базового класса
     @Override

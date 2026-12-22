@@ -38,6 +38,21 @@ public class House {
         return Optional.empty();
     }
 
+    // Доступ к зоне по индексу (для контроллера; бросит исключение при неверном индексе)
+    public Zone getZone(int index) {
+        return zones.get(index);
+    }
+
+    // В какой зоне стоит устройство (null — устройства нет ни в одной зоне)
+    public Zone findDeviceZone(long deviceId) {
+        for (Zone zone : zones) {
+            if (zone.findDevice(deviceId).isPresent()) {
+                return zone; // устройство стоит в этой зоне
+            }
+        }
+        return null;
+    }
+
     public int countAllDevices() {
         int total = 0;
         for (Zone zone : zones) {
