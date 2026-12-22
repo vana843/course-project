@@ -29,6 +29,10 @@ public class Controller {
         return sensor;
     }
 
+    public boolean hasSensors() {
+        return !sensors.isEmpty();
+    }
+
     public void addDevice(BaseDevice device, int zoneIndex) {
         house.getZone(zoneIndex).addDevice(device);
     }

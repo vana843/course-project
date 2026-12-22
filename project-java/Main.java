@@ -138,6 +138,11 @@ public class Main {
     }
 
     private static void scenarioMenu(Controller controller) {
+        if (!controller.hasSensors()) {
+            System.out.println("  датчиков пока нет — сценарий не с чем связать.");
+            System.out.println("  Сначала добавьте датчик: пункт 2, тип 3 (датчик движения).");
+            return;
+        }
         String name = askLine("  имя сценария: ");
         int priority = askInt("  приоритет (число, выше = важнее): ");
         controller.printSensors(); // датчики с индексами — выбираешь из списка

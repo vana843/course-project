@@ -32,6 +32,7 @@ public:
     // Регистрация: датчик создаётся и сразу ставится в зону
     Sensor& AddSensor(const std::string& name, MeasurementType type,
                       int holdTimeSec, std::size_t zoneIndex);
+    [[nodiscard]] bool HasSensors() const noexcept { return !m_sensors.empty(); }
     void AddDevice(const std::shared_ptr<BaseDevice>& device, std::size_t zoneIndex);
 
     // Создание сценария: черновик -> активен

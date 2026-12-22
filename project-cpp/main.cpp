@@ -188,6 +188,12 @@ int main()
             }
             case 4: // создать сценарий
             {
+                if (!controller.HasSensors())
+                {
+                    std::cout << "  датчиков пока нет — сценарий не с чем связать.\n"
+                              << "  Сначала добавьте датчик: пункт 2, тип 3 (датчик движения).\n";
+                    break;
+                }
                 const std::string name = AskLine("  имя сценария: ");
                 const int priority = AskInt("  приоритет (число, выше = важнее): ");
                 controller.PrintSensors(); // датчики с индексами — выбираешь из списка
