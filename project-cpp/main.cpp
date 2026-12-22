@@ -232,6 +232,12 @@ int main()
                     break;
                 }
                 const std::string name = AskLine("  имя сценария: ");
+                if (controller.ScenarioNameExists(name))
+                {
+                    std::cout << "  сценарий с таким именем уже есть — новое правило не создано.\n"
+                              << "  Посмотреть список: пункт 10, включить/отключить: пункт 8.\n";
+                    break;
+                }
                 const int priority = AskInt("  приоритет (число, выше = важнее): ");
                 controller.PrintSensors(); // датчики с индексами — выбираешь из списка
                 const int sensorIndex = AskInt("  датчик-триггер [индекс из списка]: ");

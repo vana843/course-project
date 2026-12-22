@@ -192,6 +192,11 @@ public class Main {
             return;
         }
         String name = askLine("  имя сценария: ");
+        if (controller.scenarioNameExists(name)) {
+            System.out.println("  сценарий с таким именем уже есть — новое правило не создано.");
+            System.out.println("  Посмотреть список: пункт 10, включить/отключить: пункт 8.");
+            return;
+        }
         int priority = askInt("  приоритет (число, выше = важнее): ");
         controller.printSensors(); // датчики с индексами — выбираешь из списка
         int sensorIndex = askInt("  датчик-триггер [индекс из списка]: ");

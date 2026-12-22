@@ -38,6 +38,7 @@ public:
     // Создание сценария: черновик -> активен
     Scenario& AddScenario(const std::string& name, int priority, std::size_t sensorIndex,
                           int fromHour, int toHour);
+    [[nodiscard]] bool ScenarioNameExists(const std::string& name) const;
     void AddScenarioAction(std::size_t scenarioIndex, ScenarioAction::Kind kind,
                            std::uint64_t targetDeviceId);
 

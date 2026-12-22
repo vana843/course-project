@@ -46,9 +46,17 @@ public class Controller {
         return scenario;
     }
 
+    public boolean scenarioNameExists(String name) {
+        for (Scenario scenario : scenarios) {
+            if (scenario.getName().equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void addScenarioAction(int scenarioIndex, ScenarioAction.Kind kind,
-                                  long targetDeviceId) {
-        BaseDevice device = findDevice(targetDeviceId);
+                                  long targetDeviceId) {        BaseDevice device = findDevice(targetDeviceId);
         if (device == null) {
             System.out.println("  устройство #" + targetDeviceId + " не найдено");
             return;
@@ -208,14 +216,42 @@ public class Controller {
     // Главный цикл: опрос уже сделан (показания в lastReadings); проверяем
     // условия сценариев, разрешаем конфликты по приоритету и выполняем действия.
     public void runAutomationTick(int hour) {
-        // 1. Кандидаты: активные сценарии, чьё условие выполнено
+        if (scenarios.isEmpty()) {
+            System.out.println("[Controller] сценариев пока нет — автоматике нечего проверять "
+                    + "(создайте сценарий через пункт 4 меню)");
+            return;
+        }
+
+        System.out.println("[Controller] проверка условий сценариев на " + hour + ":00:");
+
+        // 1. Кандидаты: активные сценарии, чьё условие выполнено.
+        //    Остальным объясняем причину пропуска — пользователь видит,
+        //    почему «ничего не включилось».
         List<Scenario> firing = new ArrayList<>(scenarios.stream()
-                .filter(s -> s.getState() == ScenarioState.ACTIVE)     // черновик/отключён не срабатывает
-                .filter(s -> s.inWindow(hour))                         // окно расписания
-                .filter(s -> lastReadings.containsKey(s.getSensor().getId())) // показание было
+                .filter(s -> {
+                    if (s.getState() != ScenarioState.ACTIVE) {
+                        System.out.println("  \"" + s.getName() + "\" — пропущен: сценарий в статусе \""
+                                + s.getState().ru() + "\" — сейчас не срабатывает");
+                        return false;
+                    }
+                    if (!s.inWindow(hour)) {
+                        System.out.println("  \"" + s.getName() + "\" — пропущен: сейчас "
+                                + hour + ":00, а правило работает в окне "
+                                + s.getFromHour() + ":00–" + s.getToHour() + ":00");
+                        return false;
+                    }
+                    if (!lastReadings.containsKey(s.getSensor().getId())) {
+                        System.out.println("  \"" + s.getName() + "\" — пропущен: у датчика \""
+                                + s.getSensor().getName()
+                                + "\" ещё нет показаний (дайте ему сработать через пункт 6)");
+                        return false;
+                    }
+                    return true;
+                })
                 .toList());
         if (firing.isEmpty()) {
-            System.out.println("[Controller] условий нет (час " + hour + ":00)");
+            System.out.println("[Controller] итог: ни у одного сценария не выполнено условие — "
+                    + "включать ничего не требуется");
             return;
         }
 

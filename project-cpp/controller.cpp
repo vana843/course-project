@@ -43,6 +43,18 @@ Scenario& Controller::AddScenario(const std::string& name, int priority,
     return *m_scenarios.emplace_back(std::move(scenario));
 }
 
+bool Controller::ScenarioNameExists(const std::string& name) const
+{
+    for (const auto& scenario : m_scenarios)
+    {
+        if (scenario->GetName() == name)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 void Controller::AddScenarioAction(std::size_t scenarioIndex, ScenarioAction::Kind kind,
                                    std::uint64_t targetDeviceId)
 {
@@ -223,24 +235,49 @@ bool Controller::ExecuteScenarioAction(const ScenarioAction& action, bool confir
 // условия сценариев, разрешаем конфликты по приоритету и выполняем действия.
 void Controller::RunAutomationTick(int hour)
 {
-    // 1. Кандидаты: активные сценарии, чьё условие выполнено
+    if (m_scenarios.empty())
+    {
+        std::cout << "[Controller] сценариев пока нет — автоматике нечего проверять "
+                     "(создайте сценарий через пункт 4 меню)\n";
+        return;
+    }
+
+    std::cout << "[Controller] проверка условий сценариев на " << hour << ":00:\n";
+
+    // 1. Кандидаты: активные сценарии, чьё условие выполнено.
+    //    Остальным объясняем причину пропуска — пользователь видит, почему
+    //    «ничего не включилось».
     std::vector<Scenario*> firing;
     for (auto& scenario : m_scenarios)
     {
-        if (scenario->GetState() != ScenarioState::Active || !scenario->InWindow(hour))
+        if (scenario->GetState() != ScenarioState::Active)
         {
-            continue; // черновик/отключённый не срабатывает; вне окна расписания — тоже
+            std::cout << "  \"" << scenario->GetName() << "\" — пропущен: сценарий в статусе \""
+                      << ToString(scenario->GetState()) << "\" — сейчас не срабатывает\n";
+            continue;
         }
-        auto sensorId = scenario->GetSensor()->GetId();
+        if (!scenario->InWindow(hour))
+        {
+            std::cout << "  \"" << scenario->GetName() << "\" — пропущен: сейчас "
+                      << hour << ":00, а правило работает в окне "
+                      << scenario->GetFromHour() << ":00–" << scenario->GetToHour() << ":00\n";
+            continue;
+        }
+        const auto sensorId = scenario->GetSensor()->GetId();
         if (m_lastReadings.find(sensorId) == m_lastReadings.end())
         {
-            continue; // показаний датчика ещё не было
+            std::cout << "  \"" << scenario->GetName() << "\" — пропущен: у датчика \""
+                      << scenario->GetSensor()->GetName()
+                      << "\" ещё нет показаний (дайте ему сработать через пункт 6)\n";
+            continue;
         }
         firing.push_back(scenario.get());
     }
+
     if (firing.empty())
     {
-        std::cout << "[Controller] условий нет (час " << hour << ":00)\n";
+        std::cout << "[Controller] итог: ни у одного сценария не выполнено условие — "
+                     "включать ничего не требуется\n";
         return;
     }
 
