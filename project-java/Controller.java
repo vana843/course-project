@@ -241,21 +241,34 @@ public class Controller {
             System.out.println("  (сценариев нет)");
             return;
         }
-        for (Scenario scenario : scenarios) {
-            System.out.println("  \"" + scenario.getName() + "\" [приоритет "
+        for (int i = 0; i < scenarios.size(); i++) {
+            Scenario scenario = scenarios.get(i);
+            System.out.println("  [номер " + i + "] \"" + scenario.getName() + "\" [приоритет "
                     + scenario.getPriority() + ", " + scenario.getState().ru()
                     + ", датчик \"" + scenario.getSensor().getName() + "\"]");
             for (ScenarioAction action : scenario.getActions()) {
-                System.out.println("      -> " + action.kind.ru() + " \""
-                        + action.target.getName() + "\"");
+                System.out.println("      -> " + action.kind().ru() + " \""
+                        + action.target().getName() + "\"");
             }
         }
     }
 
     public void printSensors() {
         for (int i = 0; i < sensors.size(); i++) {
-            System.out.println("  [" + i + "] \"" + sensors.get(i).getName()
+            System.out.println("  [индекс " + i + "] \"" + sensors.get(i).getName()
                     + "\" — последнее: " + sensors.get(i).getLastReading());
+        }
+    }
+
+    // Зоны с номерами: пользователь выбирает номер из показанного списка
+    public void printZones() {
+        house.printZones();
+    }
+
+    // Все устройства дома с id — перед вопросом «id устройства»
+    public void printDevices() {
+        for (int i = 0; i < house.getZoneCount(); i++) {
+            house.getZone(i).printDevices();
         }
     }
 }

@@ -94,7 +94,8 @@ public class Main {
         System.out.println("  тип: 1 — лампа, 2 — термостат, 3 — датчик движения, 4 — замок");
         int type = askInt("  тип устройства: ");
         String name = askLine("  имя устройства: ");
-        int zoneIndex = askInt("  номер зоны (0..): ");
+        controller.printZones(); // показываем зоны — выбираешь номер из списка
+        int zoneIndex = askInt("  номер зоны из списка: ");
 
         switch (type) {
             case 1 -> {
@@ -115,10 +116,11 @@ public class Main {
     }
 
     private static void manualCommandMenu(Controller controller) {
+        controller.printDevices(); // показываем устройства — выбираешь id из списка
         System.out.println("  действие: 1 — включить, 2 — выключить, "
                 + "3 — яркость лампы, 4 — разблокировать замок");
         int action = askInt("  действие: ");
-        long id = askInt("  id устройства: ");
+        long id = askInt("  id устройства из списка: ");
         switch (action) {
             case 1 -> controller.executeManual(id, ScenarioAction.Kind.TURN_ON, true, -1);
             case 2 -> controller.executeManual(id, ScenarioAction.Kind.TURN_OFF, true, -1);
@@ -138,16 +140,17 @@ public class Main {
     private static void scenarioMenu(Controller controller) {
         String name = askLine("  имя сценария: ");
         int priority = askInt("  приоритет (число, выше = важнее): ");
-        controller.printSensors();
-        int sensorIndex = askInt("  датчик-триггер [индекс]: ");
+        controller.printSensors(); // датчики с индексами — выбираешь из списка
+        int sensorIndex = askInt("  датчик-триггер [индекс из списка]: ");
         int fromHour = askInt("  окно расписания: с часа ");
         int toHour = askInt("  по час (не включительно): ");
         controller.addScenario(name, priority, sensorIndex, fromHour, toHour);
 
         while (askInt("  добавить действие? (1 — да, 0 — нет): ") == 1) {
+            controller.printDevices(); // исполнители с id — выбираешь из списка
             System.out.println("  действие: 1 — включить, 2 — выключить, 3 — разблокировать замок");
             int kind = askInt("  действие: ");
-            int deviceId = askInt("  id исполнителя: ");
+            int deviceId = askInt("  id исполнителя из списка: ");
             ScenarioAction.Kind kindEnum = kind == 1 ? ScenarioAction.Kind.TURN_ON
                     : kind == 2 ? ScenarioAction.Kind.TURN_OFF : ScenarioAction.Kind.UNLOCK;
             controller.addScenarioAction(controller.getScenarioCount() - 1, kindEnum, deviceId);
@@ -158,7 +161,8 @@ public class Main {
     }
 
     private static void lifecycleMenu(Controller controller) {
-        long id = askInt("  id устройства: ");
+        controller.printDevices(); // устройства с id — выбираешь из списка
+        long id = askInt("  id устройства из списка: ");
         System.out.println("  действие: 1 — активировать, 2 — отключить, 3 — списать (необратимо)");
         int action = askInt("  действие: ");
         BaseDevice device = controller.findDevice(id);
@@ -175,8 +179,8 @@ public class Main {
     }
 
     private static void simulateSensorMenu(Controller controller) {
-        controller.printSensors();
-        int sensorIndex = askInt("  индекс датчика: ");
+        controller.printSensors(); // датчики с индексами — выбираешь из списка
+        int sensorIndex = askInt("  индекс датчика из списка: ");
         String value = askLine("  значение показания: ");
         controller.simulateSensor(sensorIndex, value);
     }
@@ -187,8 +191,8 @@ public class Main {
     }
 
     private static void toggleScenarioMenu(Controller controller) {
-        controller.printScenarios();
-        int index = askInt("  индекс сценария: ");
+        controller.printScenarios(); // сценарии с номерами — выбираешь из списка
+        int index = askInt("  номер сценария из списка: ");
         System.out.println("  действие: 1 — активировать, 2 — отключить");
         int action = askInt("  действие: ");
         controller.changeScenario(index, action == 1);

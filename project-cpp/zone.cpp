@@ -140,4 +140,21 @@ void Zone::PrintContents() const
     });
 }
 
+// Список устройств зоны с инвентарными номерами: меню показывает его
+// перед каждым вопросом «id устройства», чтобы не помнить номера
+void Zone::PrintDevices() const
+{
+    std::cout << "  Зона \"" << m_name << "\":\n";
+    if (m_devices.empty())
+    {
+        std::cout << "    (устройств нет)\n";
+        return;
+    }
+    for (const auto& device : m_devices)
+    {
+        std::cout << "    id " << device->GetId() << " — \"" << device->GetName()
+                  << "\" [" << ToString(device->GetStatus()) << "]\n";
+    }
+}
+
 } // namespace smarthome

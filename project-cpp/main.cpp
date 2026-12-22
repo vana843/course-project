@@ -116,7 +116,8 @@ int main()
                 std::cout << "  тип: 1 — лампа, 2 — термостат, 3 — датчик движения, 4 — замок\n";
                 const int type = AskInt("  тип устройства: ");
                 const std::string name = AskLine("  имя устройства: ");
-                const int zoneIndex = AskInt("  номер зоны (0..): ");
+                controller.PrintZones(); // показываем зоны — выбираешь номер из списка
+                const int zoneIndex = AskInt("  номер зоны из списка: ");
 
                 switch (type)
                 {
@@ -153,11 +154,12 @@ int main()
             }
             case 3: // ручная команда
             {
+                controller.PrintDevices(); // устройства с id — выбираешь из списка
                 std::cout
                     << "  действие: 1 — включить, 2 — выключить, "
                     << "3 — яркость лампы, 4 — разблокировать замок\n";
                 const int action = AskInt("  действие: ");
-                const std::uint64_t id = static_cast<std::uint64_t>(AskInt("  id устройства: "));
+                const std::uint64_t id = static_cast<std::uint64_t>(AskInt("  id устройства из списка: "));
                 switch (action)
                 {
                 case 1:
@@ -188,17 +190,18 @@ int main()
             {
                 const std::string name = AskLine("  имя сценария: ");
                 const int priority = AskInt("  приоритет (число, выше = важнее): ");
-                controller.PrintSensors();
-                const int sensorIndex = AskInt("  датчик-триггер [индекс]: ");
+                controller.PrintSensors(); // датчики с индексами — выбираешь из списка
+                const int sensorIndex = AskInt("  датчик-триггер [индекс из списка]: ");
                 const int fromHour = AskInt("  окно расписания: с часа ");
                 const int toHour = AskInt("  по час (не включительно): ");
                 auto& scenario = controller.AddScenario(name, priority, sensorIndex, fromHour, toHour);
                 (void)scenario;
                 while (AskInt("  добавить действие? (1 — да, 0 — нет): ") == 1)
                 {
+                    controller.PrintDevices(); // исполнители с id — выбираешь из списка
                     std::cout << "  действие: 1 — включить, 2 — выключить, 3 — разблокировать замок\n";
                     const int kind = AskInt("  действие: ");
-                    const int deviceId = AskInt("  id исполнителя: ");
+                    const int deviceId = AskInt("  id исполнителя из списка: ");
                     const auto kindEnum = kind == 1 ? ScenarioAction::Kind::TurnOn
                                           : kind == 2 ? ScenarioAction::Kind::TurnOff
                                                       : ScenarioAction::Kind::Unlock;
@@ -213,7 +216,8 @@ int main()
             }
             case 5: // жизненный цикл устройства
             {
-                const std::uint64_t id = static_cast<std::uint64_t>(AskInt("  id устройства: "));
+                controller.PrintDevices(); // устройства с id — выбираешь из списка
+                const std::uint64_t id = static_cast<std::uint64_t>(AskInt("  id устройства из списка: "));
                 std::cout << "  действие: 1 — активировать, 2 — отключить, 3 — списать (необратимо)\n";
                 const int action = AskInt("  действие: ");
                 if (auto device = controller.FindDevice(id); device != nullptr)
@@ -234,8 +238,8 @@ int main()
             }
             case 6: // сымитировать срабатывание датчика
             {
-                controller.PrintSensors();
-                const int sensorIndex = AskInt("  индекс датчика: ");
+                controller.PrintSensors(); // датчики с индексами — выбираешь из списка
+                const int sensorIndex = AskInt("  индекс датчика из списка: ");
                 const std::string value = AskLine("  значение показания: ");
                 controller.SimulateSensor(sensorIndex, value);
                 break;
@@ -248,8 +252,8 @@ int main()
             }
             case 8: // вкл/выкл сценарий
             {
-                controller.PrintScenarios();
-                const int index = AskInt("  индекс сценария: ");
+                controller.PrintScenarios(); // сценарии с номерами — выбираешь из списка
+                const int index = AskInt("  номер сценария из списка: ");
                 std::cout << "  действие: 1 — активировать, 2 — отключить\n";
                 const int action = AskInt("  действие: ");
                 controller.ChangeScenario(static_cast<std::size_t>(index),

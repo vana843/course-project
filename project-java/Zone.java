@@ -111,4 +111,18 @@ public class Zone {
         }
         devices.forEach(device -> System.out.println("    " + device.stateLine()));
     }
+
+    // Список устройств зоны с инвентарными номерами: меню показывает его
+    // перед каждым вопросом «id устройства», чтобы не помнить номера
+    public void printDevices() {
+        System.out.println("  Зона \"" + name + "\":");
+        if (devices.isEmpty()) {
+            System.out.println("    (устройств нет)");
+            return;
+        }
+        for (BaseDevice device : devices) {
+            System.out.println("    id " + device.getId() + " — \"" + device.getName()
+                    + "\" [" + device.getStatus().ru() + "]");
+        }
+    }
 }

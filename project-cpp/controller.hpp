@@ -60,6 +60,8 @@ public:
 
     void PrintScenarios() const;
     void PrintSensors() const;
+    void PrintZones() const;    // зоны с номерами: меню показывает перед выбором
+    void PrintDevices() const;  // устройства всех зон с id: перед выбором id
 
 private:
     // Одна автоматическая команда с проверками; false — отказ (причина в журнале)

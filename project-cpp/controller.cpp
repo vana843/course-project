@@ -292,11 +292,12 @@ void Controller::PrintScenarios() const
         std::cout << "  (сценариев нет)\n";
         return;
     }
-    for (const auto& scenario : m_scenarios)
+    for (std::size_t i = 0; i < m_scenarios.size(); ++i)
     {
-        std::cout << "  \"" << scenario->GetName() << "\" [приоритет " << scenario->GetPriority()
-                  << ", " << ToString(scenario->GetState()) << ", датчик \""
-                  << scenario->GetSensor()->GetName() << "\"]\n";
+        const auto& scenario = m_scenarios[i];
+        std::cout << "  [номер " << i << "] \"" << scenario->GetName() << "\" [приоритет "
+                  << scenario->GetPriority() << ", " << ToString(scenario->GetState())
+                  << ", датчик \"" << scenario->GetSensor()->GetName() << "\"]\n";
         for (const auto& action : scenario->GetActions())
         {
             std::cout << "      -> " << ScenarioAction::ToString(action.kind) << " \""
@@ -309,8 +310,27 @@ void Controller::PrintSensors() const
 {
     for (std::size_t i = 0; i < m_sensors.size(); ++i)
     {
-        std::cout << "  [" << i << "] \"" << m_sensors[i]->GetName() << "\" — последнее: "
+        std::cout << "  [индекс " << i << "] \"" << m_sensors[i]->GetName() << "\" — последнее: "
                   << m_sensors[i]->GetLastReading() << "\n";
+    }
+}
+
+// Зоны с номерами: пользователь выбирает номер из показанного списка
+void Controller::PrintZones() const
+{
+    std::cout << "  зоны дома:\n";
+    for (std::size_t i = 0; i < m_house.GetZoneCount(); ++i)
+    {
+        std::cout << "  " << i << " — " << m_house.GetZone(i).GetName() << "\n";
+    }
+}
+
+// Все устройства дома с id — перед вопросом «id устройства»
+void Controller::PrintDevices() const
+{
+    for (std::size_t i = 0; i < m_house.GetZoneCount(); ++i)
+    {
+        m_house.GetZone(i).PrintDevices();
     }
 }
 

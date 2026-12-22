@@ -29,6 +29,14 @@ public class House {
         System.out.println("[Дом] Добавлена зона \"" + zoneName + "\". Всего зон: " + zones.size());
     }
 
+    // Зоны с номерами: меню показывает список перед выбором номера
+    public void printZones() {
+        System.out.println("  зоны дома:");
+        for (int i = 0; i < zones.size(); i++) {
+            System.out.println("  " + i + " — " + zones.get(i).getName());
+        }
+    }
+
     public Optional<Zone> findZone(String zoneName) {
         for (Zone zone : zones) {
             if (zone.getName().equals(zoneName)) {

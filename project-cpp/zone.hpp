@@ -48,6 +48,7 @@ public:
     // (dynamic_cast<ISwitchable*> — п. 5 задания)
     void ExecuteTurnOnAll();
     void PrintContents() const;
+    void PrintDevices() const; // список устройств зоны с id (для меню)
 };
 
 } // namespace smarthome
