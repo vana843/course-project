@@ -186,6 +186,11 @@ int main()
             }
             case 3: // ручная команда
             {
+                if (!controller.HasDevices())
+                {
+                    std::cout << "  устройств нет — сначала добавьте их (пункт 2)\n";
+                    break;
+                }
                 controller.PrintDevices(); // устройства с id — выбираешь из списка
                 std::cout
                     << "  действие: 1 — включить, 2 — выключить, "
@@ -259,6 +264,11 @@ int main()
             }
             case 5: // жизненный цикл устройства
             {
+                if (!controller.HasDevices())
+                {
+                    std::cout << "  устройств нет — сначала добавьте их (пункт 2)\n";
+                    break;
+                }
                 controller.PrintDevices(); // устройства с id — выбираешь из списка
                 const std::uint64_t id = static_cast<std::uint64_t>(AskInt("  id устройства из списка: "));
                 std::cout << "  действие: 1 — активировать, 2 — отключить, 3 — списать (необратимо)\n";
@@ -281,6 +291,11 @@ int main()
             }
             case 6: // сымитировать срабатывание датчика
             {
+                if (!controller.HasSensors())
+                {
+                    std::cout << "  датчиков нет — сначала добавьте (пункт 2, тип 3)\n";
+                    break;
+                }
                 controller.PrintSensors(); // датчики с индексами — выбираешь из списка
                 const int sensorIndex = AskInt("  индекс датчика из списка: ");
                 const std::string value = AskLine("  значение показания: ");
@@ -295,6 +310,11 @@ int main()
             }
             case 8: // вкл/выкл сценарий
             {
+                if (controller.GetScenarioCount() == 0)
+                {
+                    std::cout << "  сценариев нет — сначала создайте (пункт 4)\n";
+                    break;
+                }
                 controller.PrintScenarios(); // сценарии с номерами — выбираешь из списка
                 const int index = AskInt("  номер сценария из списка: ");
                 std::cout << "  действие: 1 — активировать, 2 — отключить\n";

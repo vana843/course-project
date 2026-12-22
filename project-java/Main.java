@@ -83,12 +83,36 @@ public class Main {
                 switch (choice) {
                     case 1 -> house.printInfo(); // статус зон
                     case 2 -> addDeviceMenu(controller);
-                    case 3 -> manualCommandMenu(controller);
+                    case 3 -> {
+                        if (!controller.hasDevices()) {
+                            System.out.println("  устройств нет — сначала добавьте их (пункт 2)");
+                        } else {
+                            manualCommandMenu(controller);
+                        }
+                    }
                     case 4 -> scenarioMenu(controller);
-                    case 5 -> lifecycleMenu(controller);
-                    case 6 -> simulateSensorMenu(controller);
+                    case 5 -> {
+                        if (!controller.hasDevices()) {
+                            System.out.println("  устройств нет — сначала добавьте их (пункт 2)");
+                        } else {
+                            lifecycleMenu(controller);
+                        }
+                    }
+                    case 6 -> {
+                        if (!controller.hasSensors()) {
+                            System.out.println("  датчиков нет — сначала добавьте (пункт 2, тип 3)");
+                        } else {
+                            simulateSensorMenu(controller);
+                        }
+                    }
                     case 7 -> automationTickMenu(controller);
-                    case 8 -> toggleScenarioMenu(controller);
+                    case 8 -> {
+                        if (controller.getScenarioCount() == 0) {
+                            System.out.println("  сценариев нет — сначала создайте (пункт 4)");
+                        } else {
+                            toggleScenarioMenu(controller);
+                        }
+                    }
                     case 9 -> {
                         System.out.println("=== Журнал событий (" + journal.size() + ") ===");
                         journal.printAll();

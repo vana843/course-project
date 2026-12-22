@@ -336,4 +336,17 @@ void Controller::PrintDevices() const
     }
 }
 
+// Есть ли хоть одно устройство в доме (для проверок меню)
+bool Controller::HasDevices() const
+{
+    for (std::size_t i = 0; i < m_house.GetZoneCount(); ++i)
+    {
+        if (m_house.GetZone(i).GetDeviceCount() > 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace smarthome

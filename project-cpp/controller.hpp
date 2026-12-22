@@ -67,6 +67,7 @@ public:
     // Валидация ввода в меню: сколько зон/датчиков существует
     [[nodiscard]] std::size_t GetZoneCount() const noexcept { return m_house.GetZoneCount(); }
     [[nodiscard]] std::size_t GetSensorCount() const noexcept { return m_sensors.size(); }
+    [[nodiscard]] bool HasDevices() const;   // есть ли хоть одно устройство в доме
 
     // Сериализация: сохранение состояния в файл и загрузка из него
     bool Save(const std::string& path) const;

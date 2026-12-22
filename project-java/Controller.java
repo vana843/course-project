@@ -68,6 +68,15 @@ public class Controller {
         return sensors.size();
     }
 
+    public boolean hasDevices() {
+        for (int i = 0; i < house.getZoneCount(); i++) {
+            if (house.getZone(i).getDeviceCount() > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void activateScenario(int scenarioIndex) {
         scenarios.get(scenarioIndex).activate();
     }
