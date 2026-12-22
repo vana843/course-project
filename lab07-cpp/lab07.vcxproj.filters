@@ -17,6 +17,9 @@
     <ClCompile Include="device_log.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="house.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="lamp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -26,18 +29,54 @@
     <ClCompile Include="motion_sensor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="thermostat.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="zone.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="automation.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="base_device.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="brightness_policy.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="catalog.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="device_log.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="exceptions.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="house.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="iswitchable.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="lamp.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="money.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="motion_sensor.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="statistics.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="thermostat.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="zone.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
